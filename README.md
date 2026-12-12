@@ -8,7 +8,7 @@ A homebrewing assistant that does three jobs:
 
 It's built like a production analytics project: a tested Python package for the brewing math, and a **dbt + DuckDB** warehouse with a **MetricFlow semantic layer**, so "average score by style family" or "cost per pint by year" are governed metrics, not one-off SQL.
 
-[![CI](https://github.com/<your-username>/brew-day-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/<your-username>/brew-day-assistant/actions/workflows/ci.yml)
+[![CI](https://github.com/easternmotionfl-web/brew-day-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/easternmotionfl-web/brew-day-assistant/actions/workflows/ci.yml)
 
 ## Architecture
 
