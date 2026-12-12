@@ -7,7 +7,7 @@ flags:
 profile: brewday
 
 model-paths: ["models"]
-seed-paths: ["seeds"]
+seed-paths: ["{{ env_var('BREWDAY_SEEDS', 'seeds') }}"]   # seeds = public sample data; seeds_private = your real batches (git-ignored)
 macro-paths: ["macros"]
 test-paths: ["tests"]
 target-path: "target"

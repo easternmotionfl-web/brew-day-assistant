@@ -2,7 +2,7 @@ version: 2
 
 seeds:
   - name: batches
-    description: Batch log. Sample data from scripts/generate_sample_data.py; replace with your own.
+    description: Batch log. Loaded from seeds/ (synthetic sample data) or seeds_private/ (your real batches, git-ignored), chosen by BREWDAY_SEEDS.
     config:
       column_types:
         batch_id: integer

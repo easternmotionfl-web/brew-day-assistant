@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 from . import calcs
@@ -11,7 +12,18 @@ from .plan import render_plan
 from .recipe import load_recipe
 from .recommend import favorite_families, recommend
 
-DEFAULT_SEEDS = Path(__file__).resolve().parents[2] / "warehouse" / "seeds"
+WAREHOUSE = Path(__file__).resolve().parents[2] / "warehouse"
+DEFAULT_SEEDS = WAREHOUSE / "seeds"
+
+
+def default_history_dir() -> Path:
+    """Folder `recommend` reads by default.
+
+    Uses the public sample data in warehouse/seeds unless BREWDAY_SEEDS names
+    another folder (relative to warehouse/, or absolute), e.g. seeds_private.
+    The same variable switches dbt's seed-paths, so both read the same data.
+    """
+    return WAREHOUSE / os.environ.get("BREWDAY_SEEDS", "seeds")
 
 
 def cmd_plan(args: argparse.Namespace) -> None:
@@ -29,7 +41,7 @@ def cmd_keg(args: argparse.Namespace) -> None:
 
 
 def cmd_recommend(args: argparse.Namespace) -> None:
-    batches = load_history(args.history)
+    batches = load_history(args.history or default_history_dir())
     print(f"{len(batches)} batches in history\n")
     print("Favorite style families:")
     for fam, score, n in favorite_families(batches):
@@ -58,7 +70,7 @@ def main(argv: list[str] | None = None) -> None:
     sk.set_defaults(func=cmd_keg)
 
     sr = sub.add_parser("recommend", help="Recommendations from your batch history")
-    sr.add_argument("--history", default=str(DEFAULT_SEEDS), help="Folder with batch CSVs")
+    sr.add_argument("--history", default=None, help="Folder with batch CSVs (default: $BREWDAY_SEEDS or warehouse/seeds)")
     sr.set_defaults(func=cmd_recommend)
 
     args = p.parse_args(argv)

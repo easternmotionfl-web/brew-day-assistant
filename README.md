@@ -42,6 +42,8 @@ make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
 ```
 
+Add `DATA=private` to `build`, `validate` or `demo` to run on your own batches instead (see [Sample data vs. your own data](#sample-data-vs-your-own-data)).
+
 ### Brew day plan
 
 ```
@@ -125,7 +127,24 @@ efficiency = 0.68   # override after measuring a few batches
 
 Brewhouse efficiency isn't typed in. It's **recalculated from the grain bill and measured OG**, in both the dbt model and the Python package, so the "your efficiency is drifting" recommendation rests on the raw measurements.
 
-> **About the sample data:** `warehouse/seeds/` holds 14 synthetic but internally consistent batches from `scripts/generate_sample_data.py`. Replace them with your own batches (same columns) and everything downstream recalculates.
+### Sample data vs. your own data
+
+`warehouse/seeds/` holds 14 synthetic but internally consistent batches from `scripts/generate_sample_data.py`. They're what CI, the tests and the examples above run on, and they're the only brewing data committed to Git.
+
+Your real batches go in `warehouse/seeds_private/` (same four CSVs, same columns). That folder is git-ignored, so your recipes stay on your machine while the code stays public. One switch points dbt, MetricFlow and `brewday recommend` at it, and builds into a separate `warehouse/brewday_private.duckdb`:
+
+```bash
+make build DATA=private      # or: DATA=private make build
+make validate DATA=private
+make demo DATA=private       # recommend reads seeds_private too
+```
+
+Under the hood, `DATA=private` sets `BREWDAY_SEEDS=seeds_private` (dbt `seed-paths`, and the `recommend` default) and `BREWDAY_DB=brewday_private.duckdb` (the DuckDB file in `profiles.yml`). For `mf query` outside `make`, export both first:
+
+```bash
+export BREWDAY_SEEDS=seeds_private BREWDAY_DB=brewday_private.duckdb
+cd warehouse && mf query --metrics avg_overall_score,cost_per_pint --group-by batch__style_family
+```
 
 ## Roadmap
 

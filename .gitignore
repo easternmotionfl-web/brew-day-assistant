@@ -10,3 +10,6 @@ warehouse/*.duckdb.wal
 logs/
 .DS_Store
 warehouse/.user.yml
+
+# Real brewing data stays local; the public repo ships synthetic sample data
+warehouse/seeds_private/

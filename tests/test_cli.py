@@ -19,3 +19,23 @@ def test_keg_command(capsys):
 def test_recommend_command(capsys):
     main(["recommend", "--history", str(ROOT / "warehouse" / "seeds")])
     assert "Recommendations:" in capsys.readouterr().out
+
+
+def test_recommend_defaults_to_sample_seeds(monkeypatch):
+    from brewday.cli import DEFAULT_SEEDS, default_history_dir
+
+    monkeypatch.delenv("BREWDAY_SEEDS", raising=False)
+    assert default_history_dir() == DEFAULT_SEEDS
+
+
+def test_recommend_reads_brewday_seeds(monkeypatch, tmp_path, capsys):
+    import shutil
+
+    from brewday.cli import default_history_dir
+
+    for f in (ROOT / "warehouse" / "seeds").glob("*.csv"):
+        shutil.copy(f, tmp_path / f.name)
+    monkeypatch.setenv("BREWDAY_SEEDS", str(tmp_path))
+    assert default_history_dir() == tmp_path
+    main(["recommend"])
+    assert "14 batches in history" in capsys.readouterr().out

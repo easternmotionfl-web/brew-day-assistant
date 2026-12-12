@@ -1,5 +1,15 @@
 .PHONY: install test data build validate demo
 
+# DATA=sample (default): synthetic batches in warehouse/seeds, committed to Git.
+# DATA=private: your real batches in warehouse/seeds_private (git-ignored),
+#               built into a separate warehouse/brewday_private.duckdb.
+DATA ?= sample
+ifeq ($(DATA),private)
+export BREWDAY_SEEDS := seeds_private
+export BREWDAY_DB := brewday_private.duckdb
+CHECK_DATA = @test -d warehouse/seeds_private || (echo "warehouse/seeds_private/ not found"; exit 1)
+endif
+
 install:
 	pip install -e ".[dev,warehouse]"
 
@@ -10,9 +20,11 @@ data:
 	python scripts/generate_sample_data.py
 
 build:
+	$(CHECK_DATA)
 	cd warehouse && dbt build --profiles-dir .
 
 validate:
+	$(CHECK_DATA)
 	cd warehouse && mf validate-configs
 
 demo:

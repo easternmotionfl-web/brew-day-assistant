@@ -3,5 +3,5 @@ brewday:
   outputs:
     dev:
       type: duckdb
-      path: brewday.duckdb
+      path: "{{ env_var('BREWDAY_DB', 'brewday.duckdb') }}"
       threads: 4
