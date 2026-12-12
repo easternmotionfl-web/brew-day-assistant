@@ -1,0 +1,12 @@
+# Example three-vessel setup: kettle + cooler mash tun + immersion chiller.
+[equipment]
+name = "10 gal kettle + cooler mash tun"
+system_type = "three_vessel"
+efficiency = 0.72
+mash_ratio_qt_per_lb = 1.5
+boil_off_gal_per_hr = 1.0
+grain_absorption_gal_per_lb = 0.125
+kettle_loss_gal = 0.5
+mash_tun_deadspace_gal = 0.25
+grain_temp_f = 70
+chiller = "immersion"

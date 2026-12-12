@@ -1,0 +1,35 @@
+batch_id,hop,oz,alpha_pct,hop_use,minutes
+1,Cascade,1.0,6.5,boil,60
+1,Cascade,1.0,6.5,boil,10
+2,Centennial,0.75,10.0,boil,60
+2,Cascade,1.5,6.5,boil,10
+2,Cascade,1.5,6.5,dry_hop,4
+3,Hallertau,1.0,4.0,boil,60
+4,Cascade,1.0,6.5,boil,60
+4,Cascade,1.0,6.5,boil,15
+5,East Kent Goldings,1.5,5.5,boil,60
+6,Magnum,0.5,12.0,boil,60
+6,Citra,1.0,12.5,boil,10
+6,Citra,2.0,12.5,whirlpool,20
+6,Citra,2.0,12.5,dry_hop,4
+7,East Kent Goldings,1.75,5.5,boil,60
+8,Saaz,1.5,3.5,boil,60
+8,Saaz,1.0,3.5,boil,5
+9,Citra,0.5,12.5,boil,15
+9,Mosaic,3.0,12.0,whirlpool,20
+9,Citra,2.0,12.5,whirlpool,20
+9,Mosaic,3.0,12.0,dry_hop,3
+10,East Kent Goldings,1.25,5.5,boil,60
+10,Fuggle,0.75,4.5,boil,15
+11,Magnum,0.5,12.0,boil,60
+11,Citra,1.0,12.5,boil,10
+11,Citra,2.5,12.5,whirlpool,20
+11,Mosaic,1.0,12.0,dry_hop,4
+11,Citra,1.5,12.5,dry_hop,4
+12,Magnum,0.35,12.0,boil,60
+12,Saaz,1.0,3.5,boil,10
+13,Magnum,1.0,12.0,boil,60
+13,Simcoe,1.0,13.0,boil,10
+13,Citra,2.0,12.5,whirlpool,20
+13,Simcoe,2.0,13.0,dry_hop,4
+14,East Kent Goldings,1.5,5.5,boil,60

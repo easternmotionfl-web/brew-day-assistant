@@ -1,0 +1,21 @@
+select
+    batch_id,
+    trim(batch_name)                          as batch_name,
+    style,
+    style_family,
+    brew_date,
+    keg_date,
+    cast(batch_size_gal as double)            as batch_size_gal,
+    cast(target_og as double)                 as target_og,
+    cast(actual_og as double)                 as actual_og,
+    cast(target_fg as double)                 as target_fg,
+    cast(actual_fg as double)                 as actual_fg,
+    cast(target_ibu as integer)               as target_ibu,
+    cast(mash_temp_f as double)               as mash_temp_f,
+    cast(target_efficiency_pct as double)     as target_efficiency_pct,
+    yeast,
+    cast(volume_into_fermenter_gal as double) as volume_into_fermenter_gal,
+    cast(volume_packaged_gal as double)       as volume_packaged_gal,
+    package_type,
+    cast(ingredient_cost_usd as double)       as ingredient_cost_usd
+from {{ ref('batches') }}

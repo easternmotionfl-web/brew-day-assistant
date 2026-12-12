@@ -1,0 +1,27 @@
+tasting_id,batch_id,taster,aroma,flavor,mouthfeel,overall,would_brew_again,notes
+1,1,Brandon,3,3,2,3,false,Thin and a bit watery but clean.
+2,1,Brew club,3.5,3.5,3,3.5,false,"Clean, light body."
+3,2,Brandon,4,4,3.5,4,true,"Nice citrus, could use more aroma."
+4,2,Neighbors,4,4,4,3.8,true,Easy drinker.
+5,3,Brandon,3.5,3.5,3.5,3.5,false,"Banana forward, pretty good."
+6,3,Neighbors,4,3.5,4,3.7,true,Refreshing on a hot day.
+7,4,Brandon,3.5,3.5,3.5,3.6,false,Good malt but a sweet finish.
+8,4,Brew club,3.5,4,3.5,3.8,false,"Bit sweet, otherwise solid."
+9,5,Brandon,4.5,4.5,4.5,4.5,true,"Rich chocolate, smooth."
+10,5,Brew club,4,4.5,4,4.3,true,Great roast balance.
+11,6,Brandon,4.5,4.5,4,4.3,true,"Juicy, great aroma."
+12,6,Neighbors,4.5,4,4,4.3,true,Asked for a refill twice.
+13,7,Brandon,4.5,4.5,4.5,4.6,true,"Dry and roasty, perfect on nitro."
+14,7,Brew club,4,4.5,4.5,4.4,true,Textbook dry stout.
+15,8,Brandon,3.5,3,3,3.3,false,Bone dry and a little harsh on the peppery side.
+16,8,Neighbors,3.5,3.5,3,3.5,false,"Interesting, not my favorite."
+17,9,Brandon,4.5,4,3.5,4.1,true,"Soft and juicy, a little thin in the middle."
+18,9,Brew club,4.5,4,3.5,4.0,true,"Great aroma, body a touch light."
+19,10,Brandon,4,4,4,4.0,true,"Nutty, nice for fall."
+20,10,Neighbors,4,4,4,3.9,false,Easy and malty.
+21,11,Brandon,5,4.5,4.5,4.7,true,"Best one yet, bright citrus."
+22,11,Brew club,4.5,4.5,4.5,4.5,true,Would buy this.
+23,12,Brandon,4,4,4,4.2,true,Crisp and crushable.
+24,12,Neighbors,4,4.5,4,4.3,true,Gone in two weekends.
+25,13,Brandon,4,4,4,4.0,true,Clean and piney but a touch too bitter.
+26,13,Brew club,4,3.5,4,3.9,false,Bitterness lingers a bit.

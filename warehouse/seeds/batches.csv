@@ -1,0 +1,15 @@
+batch_id,batch_name,style,style_family,brew_date,keg_date,batch_size_gal,target_og,actual_og,target_fg,actual_fg,target_ibu,mash_temp_f,target_efficiency_pct,yeast,volume_into_fermenter_gal,volume_packaged_gal,package_type,ingredient_cost_usd
+1,First Light Blonde,Blonde Ale,Light,2024-03-09,2024-03-30,5.5,1.042,1.038,1.009,1.008,30,150,72,SafAle US-05,5.5,5.0,keg,38.5
+2,Porch Pounder Pale,American Pale Ale,Hoppy,2024-05-18,2024-06-08,5.5,1.052,1.049,1.011,1.012,34,152,72,SafAle US-05,5.5,5.0,keg,46.0
+3,Hefe Summer,Hefeweizen,Wheat,2024-07-27,2024-08-10,5.5,1.051,1.049,1.013,1.013,12,152,72,WLP300 Hefeweizen,5.5,5.0,keg,41.0
+4,Red Clay Amber,Amber Ale,Malty,2024-09-14,2024-10-05,5.5,1.053,1.05,1.012,1.015,30,154,72,SafAle US-05,5.5,5.0,keg,44.0
+5,Black Creek Porter,American Porter,Dark,2024-11-02,2024-11-30,5.5,1.055,1.052,1.012,1.012,25,154,72,SafAle US-05,5.5,5.0,keg,49.0
+6,Citra Pale Ale v1,American Pale Ale,Hoppy,2025-01-25,2025-02-15,5.5,1.056,1.052,1.012,1.011,31,152,72,SafAle US-05,5.5,5.0,keg,58.0
+7,St. Johns Stout,Irish Stout,Dark,2025-03-22,2025-04-12,5.5,1.044,1.04,1.012,1.011,32,150,72,Wyeast 1084 Irish Ale,5.5,5.0,keg,39.0
+8,Saison du Porch,Saison,Belgian,2025-05-31,2025-06-28,5.5,1.053,1.05,1.006,1.006,18,148,72,Belle Saison,5.5,5.0,keg,43.0
+9,Mosaic Haze,Hazy IPA,Hoppy,2025-08-16,2025-09-02,5.5,1.063,1.055,1.015,1.013,9,154,72,Lallemand Verdant IPA,5.5,5.0,keg,72.0
+10,Sweater Weather Brown,Brown Ale,Dark,2025-10-11,2025-11-01,5.5,1.05,1.045,1.015,1.014,27,154,72,Wyeast 1968 London ESB,5.5,5.0,keg,45.0
+11,Citra Pale Ale v2,American Pale Ale,Hoppy,2026-02-14,2026-03-07,5.5,1.058,1.053,1.013,1.012,31,152,72,SafAle US-05,5.5,5.0,keg,61.0
+12,Lawnmower Lager,Mexican Lager,Lager,2026-05-09,2026-06-20,5.5,1.044,1.041,1.008,1.007,18,148,72,SafLager W-34/70,5.5,5.0,keg,40.0
+13,Coastline West Coast IPA,West Coast IPA,Hoppy,2026-08-22,2026-09-12,5.5,1.063,1.058,1.014,1.012,47,150,72,SafAle US-05,5.5,5.0,keg,66.0
+14,Oatmeal Stout,Oatmeal Stout,Dark,2026-11-07,,5.5,1.05,1.045,1.015,1.014,26,156,72,Wyeast 1968 London ESB,5.5,,keg,47.0

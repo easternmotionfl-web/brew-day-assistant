@@ -1,0 +1,47 @@
+version: 2
+
+models:
+  - name: stg_batches
+    description: One row per brewed batch, typed and cleaned.
+    columns:
+      - name: batch_id
+        tests: [unique, not_null]
+      - name: style_family
+        tests:
+          - accepted_values:
+              arguments:
+                values: [Hoppy, Dark, Lager, Belgian, Malty, Wheat, Light, Sour, Other]
+      - name: package_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: [keg, bottle]
+
+  - name: stg_batch_fermentables
+    description: Grain bill, one row per fermentable per batch.
+    columns:
+      - name: batch_id
+        tests:
+          - not_null
+          - relationships: {arguments: {to: ref('stg_batches'), field: batch_id}}
+
+  - name: stg_batch_hops
+    description: Hop schedule, one row per addition.
+    columns:
+      - name: batch_id
+        tests:
+          - relationships: {arguments: {to: ref('stg_batches'), field: batch_id}}
+      - name: hop_use
+        tests:
+          - accepted_values:
+              arguments:
+                values: [boil, whirlpool, dry_hop]
+
+  - name: stg_tastings
+    description: Tasting feedback, one row per taster per batch. Scores are 1-5.
+    columns:
+      - name: tasting_id
+        tests: [unique, not_null]
+      - name: batch_id
+        tests:
+          - relationships: {arguments: {to: ref('stg_batches'), field: batch_id}}

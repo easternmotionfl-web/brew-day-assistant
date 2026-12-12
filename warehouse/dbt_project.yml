@@ -1,0 +1,29 @@
+name: brewday
+version: "0.1.0"
+config-version: 2
+
+flags:
+  send_anonymous_usage_stats: false
+profile: brewday
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  pour_oz: 16          # one pint
+  keg_loss_gal: 0.25   # dip tube + first foamy pours
+
+models:
+  brewday:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
+    semantic:
+      +materialized: table

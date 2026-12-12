@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brewday"
+version = "0.1.0"
+description = "Brew day assistant: brewing math, step-by-step brew-day plans, and recommendations from your batch history."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Brandon Kidwell" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+warehouse = ["dbt-core>=1.9", "dbt-duckdb>=1.9", "dbt-metricflow>=0.7"]
+
+[project.scripts]
+brewday = "brewday.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

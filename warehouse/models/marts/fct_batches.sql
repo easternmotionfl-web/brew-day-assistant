@@ -1,0 +1,59 @@
+-- One row per batch: recipe targets vs. actuals, packaging metrics, and how it tasted.
+select
+    b.batch_id,
+    b.batch_name,
+    b.style,
+    b.style_family,
+    b.brew_date,
+    b.keg_date,
+    b.keg_date is null                                         as is_in_progress,
+    date_diff('day', b.brew_date, b.keg_date)                  as grain_to_glass_days,
+
+    -- gravity and alcohol
+    b.target_og,
+    b.actual_og,
+    b.target_fg,
+    b.actual_fg,
+    {{ abv('b.target_og', 'b.target_fg') }}                    as target_abv,
+    {{ abv('b.actual_og', 'b.actual_fg') }}                    as actual_abv,
+    {{ apparent_attenuation_pct('b.actual_og', 'b.actual_fg') }} as apparent_attenuation_pct,
+    round({{ gravity_points('b.actual_og') }} - {{ gravity_points('b.target_og') }}, 0) as og_miss_points,
+
+    -- brewhouse
+    b.mash_temp_f,
+    b.yeast,
+    g.base_malt,
+    g.grain_lbs,
+    g.srm,
+    b.target_ibu,
+    b.target_efficiency_pct,
+    g.actual_efficiency_pct,
+    round(g.actual_efficiency_pct - b.target_efficiency_pct, 1) as efficiency_delta_pct,
+
+    -- hops
+    h.primary_hop,
+    h.hop_list,
+    h.total_hop_oz,
+    h.dry_hop_oz,
+
+    -- packaging and cost
+    b.batch_size_gal,
+    b.volume_packaged_gal,
+    {{ keg_pints('b.volume_packaged_gal') }}                   as pints_packaged,
+    b.ingredient_cost_usd,
+    round(b.ingredient_cost_usd / nullif({{ keg_pints('b.volume_packaged_gal') }}, 0), 2) as cost_per_pint_usd,
+
+    -- feedback
+    coalesce(t.tasting_count, 0)                               as tasting_count,
+    t.avg_aroma,
+    t.avg_flavor,
+    t.avg_mouthfeel,
+    t.avg_overall,
+    t.brew_again_rate,
+    t.tasting_notes,
+    case when t.avg_overall is not null
+         then rank() over (order by t.avg_overall desc nulls last) end as overall_rank
+from {{ ref('stg_batches') }} b
+left join {{ ref('int_batch_grain_bill') }} g using (batch_id)
+left join {{ ref('int_batch_hops_summary') }} h using (batch_id)
+left join {{ ref('int_batch_tastings_summary') }} t using (batch_id)

@@ -1,0 +1,147 @@
+version: 2
+
+semantic_models:
+  - name: batches
+    description: Brewed batches, one row per batch.
+    model: ref('fct_batches')
+    defaults:
+      agg_time_dimension: brew_date
+    entities:
+      - name: batch
+        type: primary
+        expr: batch_id
+    dimensions:
+      - name: brew_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: style
+        type: categorical
+      - name: style_family
+        type: categorical
+      - name: yeast
+        type: categorical
+      - name: primary_hop
+        type: categorical
+      - name: is_in_progress
+        type: categorical
+    measures:
+      - name: batch_count
+        agg: count
+        expr: batch_id
+      - name: pints_packaged
+        agg: sum
+      - name: ingredient_cost_usd
+        agg: sum
+      - name: packaged_ingredient_cost_usd
+        description: Cost of batches that have been packaged (so cost per pint isn't skewed by beers still fermenting).
+        agg: sum
+        expr: case when pints_packaged is not null then ingredient_cost_usd end
+      - name: abv_avg
+        agg: average
+        expr: actual_abv
+      - name: efficiency_delta_avg
+        agg: average
+        expr: efficiency_delta_pct
+      - name: grain_to_glass_days_avg
+        agg: average
+        expr: grain_to_glass_days
+
+  - name: tastings
+    description: Tasting feedback, one row per taster per batch.
+    model: ref('fct_tastings')
+    defaults:
+      agg_time_dimension: brew_date
+    entities:
+      - name: tasting
+        type: primary
+        expr: tasting_id
+      - name: batch
+        type: foreign
+        expr: batch_id
+    dimensions:
+      - name: brew_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: taster
+        type: categorical
+    measures:
+      - name: tasting_count
+        agg: count
+        expr: tasting_id
+      - name: overall_score_avg
+        agg: average
+        expr: overall
+      - name: brew_again_votes
+        agg: sum
+        expr: case when would_brew_again then 1 else 0 end
+
+metrics:
+  - name: batches_brewed
+    label: Batches brewed
+    type: simple
+    type_params:
+      measure: batch_count
+
+  - name: pints_poured
+    label: Pints packaged
+    type: simple
+    type_params:
+      measure: pints_packaged
+
+  - name: avg_abv
+    label: Average ABV
+    type: simple
+    type_params:
+      measure: abv_avg
+
+  - name: avg_efficiency_delta
+    label: Avg efficiency vs. target (points)
+    type: simple
+    type_params:
+      measure: efficiency_delta_avg
+
+  - name: avg_overall_score
+    label: Average tasting score
+    type: simple
+    type_params:
+      measure: overall_score_avg
+
+  - name: cost_per_pint
+    label: Cost per pint
+    type: ratio
+    type_params:
+      numerator: packaged_cost_usd_total
+      denominator: pints_poured
+
+  - name: packaged_cost_usd_total
+    label: Ingredient spend (packaged batches)
+    type: simple
+    type_params:
+      measure: packaged_ingredient_cost_usd
+
+  - name: ingredient_cost_usd_total
+    label: Ingredient spend
+    type: simple
+    type_params:
+      measure: ingredient_cost_usd
+
+  - name: brew_again_rate
+    label: Would-brew-again rate
+    type: ratio
+    type_params:
+      numerator: brew_again_votes_total
+      denominator: tastings_logged
+
+  - name: brew_again_votes_total
+    label: Brew-again votes
+    type: simple
+    type_params:
+      measure: brew_again_votes
+
+  - name: tastings_logged
+    label: Tastings logged
+    type: simple
+    type_params:
+      measure: tasting_count

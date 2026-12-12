@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: fct_batches
+    description: >
+      One row per batch. Recipe targets vs. actuals, recalculated brewhouse
+      efficiency, packaging metrics (pints, cost per pint) and tasting averages.
+    columns:
+      - name: batch_id
+        tests: [unique, not_null]
+      - name: actual_abv
+        description: (OG - FG) x 131.25
+        tests: [not_null]
+      - name: actual_efficiency_pct
+        description: Brewhouse efficiency backed out of the measured OG and grain bill.
+      - name: pints_packaged
+        description: 16 oz pours after keg loss (vars pour_oz, keg_loss_gal). Null until packaged.
+      - name: avg_overall
+        description: Average overall tasting score (1-5). Null until someone tastes it.
+
+  - name: fct_tastings
+    description: One row per tasting with batch context.
+    columns:
+      - name: tasting_id
+        tests: [unique, not_null]
+      - name: overall
+        tests: [not_null]
+
+  - name: mart_style_scorecard
+    description: Quality, consistency and cost by style family.
+    columns:
+      - name: style_family
+        tests: [unique, not_null]
+
+  - name: mart_hop_performance
+    description: Average scores of batches that used each hop.
+    columns:
+      - name: hop
+        tests: [unique, not_null]

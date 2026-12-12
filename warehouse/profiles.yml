@@ -1,0 +1,7 @@
+brewday:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: brewday.duckdb
+      threads: 4

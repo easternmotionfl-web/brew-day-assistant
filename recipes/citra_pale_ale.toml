@@ -1,0 +1,64 @@
+[recipe]
+name = "Citra Pale Ale"
+style = "American Pale Ale"
+batch_size_gal = 5.5     # into the fermenter
+boil_min = 60
+mash_temp_f = 152
+mash_min = 60
+carb_volumes = 2.5
+notes = "House pale. Bump the whirlpool if it fades fast."
+
+[equipment]
+profile = "clawhammer_biab_120v"   # see equipment/; add keys here to override
+
+[[fermentables]]
+name = "2-Row Pale Malt"
+lbs = 10.0
+ppg = 37
+lovibond = 2
+
+[[fermentables]]
+name = "Munich Malt"
+lbs = 1.0
+ppg = 35
+lovibond = 10
+
+[[fermentables]]
+name = "Crystal 40"
+lbs = 0.75
+ppg = 34
+lovibond = 40
+
+[[hops]]
+name = "Magnum"
+oz = 0.5
+alpha_pct = 12.0
+use = "boil"
+minutes = 60
+
+[[hops]]
+name = "Citra"
+oz = 1.0
+alpha_pct = 12.5
+use = "boil"
+minutes = 10
+
+[[hops]]
+name = "Citra"
+oz = 2.0
+alpha_pct = 12.5
+use = "whirlpool"
+minutes = 20
+
+[[hops]]
+name = "Citra"
+oz = 2.0
+alpha_pct = 12.5
+use = "dry_hop"
+minutes = 4   # day of fermentation
+
+[yeast]
+name = "SafAle US-05"
+attenuation = 0.78
+pitch_temp_f = 64
+ferment_temp_f = 66

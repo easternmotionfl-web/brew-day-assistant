@@ -1,0 +1,43 @@
+batch_id,fermentable,lbs,ppg,lovibond,is_mashed
+1,2-Row Pale Malt,8.5,37,2,true
+1,Crystal 40,0.25,34,40,true
+2,2-Row Pale Malt,10,37,2,true
+2,Crystal 40,0.75,34,40,true
+3,White Wheat Malt,5.5,40,2.4,true
+3,Pilsner Malt,4.5,37,1.6,true
+4,2-Row Pale Malt,9,37,2,true
+4,Munich Malt,1,35,10,true
+4,Crystal 60,1,34,60,true
+5,2-Row Pale Malt,9,37,2,true
+5,Crystal 60,1,34,60,true
+5,Chocolate Malt,0.75,28,350,true
+5,Munich Malt,1,35,10,true
+6,2-Row Pale Malt,10,37,2,true
+6,Munich Malt,1,35,10,true
+6,Crystal 40,0.75,34,40,true
+7,Maris Otter,7,38,3,true
+7,Flaked Barley,1.5,32,2,true
+7,Roasted Barley,0.75,25,300,true
+8,Pilsner Malt,9,37,1.6,true
+8,White Wheat Malt,1,40,2.4,true
+8,Corn Sugar,0.5,46,0,false
+9,2-Row Pale Malt,10,37,2,true
+9,White Wheat Malt,1.5,40,2.4,true
+9,Flaked Oats,1.5,33,1,true
+10,Maris Otter,8.5,38,3,true
+10,Crystal 60,0.75,34,60,true
+10,Chocolate Malt,0.5,28,350,true
+10,Biscuit Malt,0.5,35,23,true
+11,2-Row Pale Malt,10.5,37,2,true
+11,Munich Malt,1,35,10,true
+11,Crystal 40,0.5,34,40,true
+12,Pilsner Malt,7.5,37,1.6,true
+12,Flaked Corn,1.5,37,1,true
+13,2-Row Pale Malt,12,37,2,true
+13,Crystal 40,0.25,34,40,true
+13,Corn Sugar,0.5,46,0,false
+14,Maris Otter,8,38,3,true
+14,Flaked Oats,1,33,1,true
+14,Chocolate Malt,0.5,28,350,true
+14,Roasted Barley,0.5,25,300,true
+14,Crystal 60,0.5,34,60,true

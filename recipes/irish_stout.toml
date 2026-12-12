@@ -1,0 +1,42 @@
+[recipe]
+name = "Dry Irish Stout"
+style = "Irish Stout"
+batch_size_gal = 5.5
+boil_min = 60
+mash_temp_f = 150
+mash_min = 60
+carb_volumes = 2.0
+
+[equipment]
+profile = "clawhammer_biab_120v"   # see equipment/; add keys here to override
+
+[[fermentables]]
+name = "Maris Otter"
+lbs = 7.0
+ppg = 38
+lovibond = 3
+
+[[fermentables]]
+name = "Flaked Barley"
+lbs = 1.5
+ppg = 32
+lovibond = 2
+
+[[fermentables]]
+name = "Roasted Barley"
+lbs = 0.75
+ppg = 25
+lovibond = 300
+
+[[hops]]
+name = "East Kent Goldings"
+oz = 1.75
+alpha_pct = 5.5
+use = "boil"
+minutes = 60
+
+[yeast]
+name = "Wyeast 1084 Irish Ale"
+attenuation = 0.73
+pitch_temp_f = 64
+ferment_temp_f = 66

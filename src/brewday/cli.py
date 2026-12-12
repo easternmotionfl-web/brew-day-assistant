@@ -1,0 +1,69 @@
+"""Command-line interface: `brewday plan | keg | recommend`."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+from . import calcs
+from .history import load_history
+from .plan import render_plan
+from .recipe import load_recipe
+from .recommend import favorite_families, recommend
+
+DEFAULT_SEEDS = Path(__file__).resolve().parents[2] / "warehouse" / "seeds"
+
+
+def cmd_plan(args: argparse.Namespace) -> None:
+    print(render_plan(load_recipe(args.recipe)))
+
+
+def cmd_keg(args: argparse.Namespace) -> None:
+    print(f"ABV:              {calcs.abv(args.og, args.fg):.1f}%")
+    print(f"Attenuation:      {calcs.apparent_attenuation(args.og, args.fg) * 100:.0f}%")
+    print(f"Pints (16 oz):    {calcs.keg_pints(args.volume, args.loss)}")
+    print(f"12 oz pours:      {calcs.keg_pints(args.volume, args.loss, 12)}")
+    print(f"Carb PSI @ {args.temp:.0f}°F: {calcs.keg_psi(args.vols, args.temp)} for {args.vols} vols CO2")
+    if args.cost:
+        print(f"Cost per pint:    ${calcs.cost_per_pint(args.cost, args.volume)}")
+
+
+def cmd_recommend(args: argparse.Namespace) -> None:
+    batches = load_history(args.history)
+    print(f"{len(batches)} batches in history\n")
+    print("Favorite style families:")
+    for fam, score, n in favorite_families(batches):
+        print(f"  {fam:<10} {score:.1f}/5  ({n} batch{'es' if n != 1 else ''})")
+    print("\nRecommendations:")
+    for i, r in enumerate(recommend(batches), 1):
+        print(f"{i}. [{r.kind}] {r.title}\n   {r.reason}")
+
+
+def main(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(prog="brewday", description="Brew day assistant")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    sp = sub.add_parser("plan", help="Step-by-step brew day plan for a recipe")
+    sp.add_argument("recipe", help="Path to a recipe .toml file")
+    sp.set_defaults(func=cmd_plan)
+
+    sk = sub.add_parser("keg", help="Keg metrics: ABV, pints, carbonation PSI")
+    sk.add_argument("--og", type=float, required=True)
+    sk.add_argument("--fg", type=float, required=True)
+    sk.add_argument("--volume", type=float, default=5.0, help="Gallons in the keg")
+    sk.add_argument("--loss", type=float, default=0.25, help="Gallons lost to trub/dip tube")
+    sk.add_argument("--vols", type=float, default=2.4, help="Target CO2 volumes")
+    sk.add_argument("--temp", type=float, default=38, help="Keg temperature °F")
+    sk.add_argument("--cost", type=float, help="Ingredient cost in dollars")
+    sk.set_defaults(func=cmd_keg)
+
+    sr = sub.add_parser("recommend", help="Recommendations from your batch history")
+    sr.add_argument("--history", default=str(DEFAULT_SEEDS), help="Folder with batch CSVs")
+    sr.set_defaults(func=cmd_recommend)
+
+    args = p.parse_args(argv)
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

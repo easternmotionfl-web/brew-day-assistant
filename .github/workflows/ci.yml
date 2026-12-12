@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev,warehouse]"
+      - name: Python tests
+        run: pytest -q
+      - name: dbt build (seeds, models, data tests)
+        working-directory: warehouse
+        run: dbt build --profiles-dir .
+      - name: Validate semantic layer
+        working-directory: warehouse
+        run: mf validate-configs

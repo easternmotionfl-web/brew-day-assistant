@@ -1,0 +1,26 @@
+version: 2
+
+seeds:
+  - name: batches
+    description: Batch log. Sample data from scripts/generate_sample_data.py; replace with your own.
+    config:
+      column_types:
+        batch_id: integer
+        brew_date: date
+        keg_date: date
+  - name: batch_fermentables
+    description: Grain bill per batch.
+    config:
+      column_types:
+        batch_id: integer
+  - name: batch_hops
+    description: Hop schedule per batch. minutes = boil/whirlpool minutes, or dry-hop day.
+    config:
+      column_types:
+        batch_id: integer
+  - name: tastings
+    description: Tasting scores (1-5) and notes.
+    config:
+      column_types:
+        tasting_id: integer
+        batch_id: integer

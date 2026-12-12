@@ -1,0 +1,27 @@
+# Clawhammer Supply 10.5 gal electric BIAB ("brew in a basket"), 120V.
+# Heat-up times are from Clawhammer's FAQ. Losses, absorption and efficiency
+# are typical starting points: after 2-3 batches, set them from your own
+# measurements (`brewday recommend` will flag efficiency drift).
+
+[equipment]
+name = "Clawhammer 10.5 gal BIAB (120V)"
+system_type = "biab"
+kettle_capacity_gal = 10.5
+efficiency = 0.70                     # basket BIAB usually lands 65-75%
+boil_off_gal_per_hr = 0.6             # 120V boil with the lid partly on
+grain_absorption_gal_per_lb = 0.10    # basket drained, not squeezed
+grain_displacement_gal_per_lb = 0.08
+kettle_loss_gal = 0.75                # trub + pump, hoses and plate chiller
+grain_temp_f = 75                     # Jacksonville garage
+groundwater_temp_f = 72               # filtered deep well
+chiller_approach_f = 4                # plate chiller bottoms out ~76°F on 72°F water
+keg_loss_gal = 0.25
+
+heat_to_strike_min = 60               # FAQ: ground water to mash temp
+ramp_to_boil_min = 45                 # FAQ: mash temp to boil
+chill_min = 20                        # 20-plate chiller, single pass to fermenter
+
+chiller = "plate"
+recirc_pump = true
+hop_basket = true
+boil_note = "On 120V, keep the lid partly on to hold a rolling boil."
