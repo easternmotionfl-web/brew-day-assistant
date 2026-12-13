@@ -60,6 +60,8 @@ def cmd_about(args: argparse.Namespace) -> None:
     print("Style data (educational reference; style guides describe classic examples, not rules):")
     for src in _sources_in_use(guides):
         print(f"  - {CREDITS[src]}")
+    print("Hop data:")
+    print(f"  - {HOP_CREDITS}")
     if "BJCP" not in _sources_in_use(guides):
         print("  - BJCP data not present. Fetch it locally with: python scripts/fetch_style_guides.py --bjcp")
 
@@ -84,6 +86,78 @@ def cmd_style(args: argparse.Namespace) -> None:
         print()
     for src in sorted({e.source for e in entries}, key=lambda s: {"BJCP": 1, "BA": 2}[s]):
         print(CREDITS[src])
+
+
+HOP_CREDITS = (
+    "Hop specs: HopDatabase (c) 2024 Kasper Andreas Rømer Grøntved, MIT License, compiled from growers' published "
+    "data; substitutes in part from common-beer-data (c) 2022-2026 Wall Brew Co., MIT License; storage and lineage "
+    "for USDA cultivars from USDA-ARS hop cultivar descriptions."
+)
+
+
+def _rng(lo, hi, unit="") -> str:
+    if lo is None and hi is None:
+        return "n/a"
+    return f"{lo:g}-{hi:g}{unit}" if lo is not None and hi is not None else f"{(lo if lo is not None else hi):g}{unit}"
+
+
+def cmd_hop(args: argparse.Namespace) -> None:
+    from .recommend import hop_pairings
+    from .reference import aroma_similarity, similar_hops
+
+    varieties = load_hop_varieties()
+    v = varieties.get(args.hop) or next((x for k, x in varieties.items() if k.lower() == args.hop.lower()), None)
+    if v is None:
+        close = [k for k in varieties if args.hop.lower()[:4] in k.lower()]
+        raise SystemExit(f"No hop named {args.hop!r}." + (f" Did you mean: {', '.join(close[:6])}?" if close else ""))
+    usage = v.purpose or (f"{v.chem_purpose} (by chemistry)" if v.chem_purpose else "n/a")
+    print(f"{v.name}" + (f"  ({v.country})" if v.country else ""))
+    print(f"  Usage:       {usage}")
+    print(f"  Alpha:       {_rng(v.alpha_low_pct, v.alpha_high_pct, '%')} typical"
+          + (f", {_rng(*v.published_alpha, '%')} published" if v.published_alpha != (v.alpha_low_pct, v.alpha_high_pct)
+             and v.published_alpha[0] is not None else ""))
+    print(f"  Beta:        {_rng(*v.beta, '%')}   Cohumulone: {_rng(*v.cohumulone, '%')}   Oil: {_rng(*v.oil_ml, ' ml/100g')}")
+    if v.profile:
+        print(f"  Profile:     {v.profile}")
+    aroma = ", ".join(v.aroma_tags) or v.aroma_notes
+    if aroma:
+        print(f"  Aroma:       {aroma}")
+    if v.aroma_scores:
+        top = sorted(v.aroma_scores, key=lambda x: -x[1])[:4]
+        print("  Aroma scores: " + ", ".join(f"{a.replace('_', ' ')} {s:g}" for a, s in top if s > 0) + " (0-5)")
+    if v.usage_details:
+        print(f"  Usage notes: {v.usage_details}")
+    if v.lineage:
+        print(f"  Lineage:     {v.lineage}")
+    if v.recommended_styles:
+        print(f"  Styles:      {', '.join(v.recommended_styles)}")
+    if v.substitutes:
+        print(f"  Substitutes: {', '.join(v.substitutes)} ({v.substitutes_source})")
+    similar = [(x, aroma_similarity(v, x)) for x, _ in similar_hops(v.name, varieties)[:3]]
+    if similar:
+        print("  Similar:     " + ", ".join(x.name for x, _ in similar) + " (by aroma)")
+    if v.pairings:
+        print(f"  Pairs with:  {', '.join(v.pairings)}")
+    batches = load_history(args.history or default_history_dir())
+    mine = [(a if b == v.name else b, sc, n) for a, b, sc, n in hop_pairings(batches) if v.name in (a, b)]
+    if mine:
+        print("  Your pairs:  " + ", ".join(f"{o} ({sc:.1f} avg, {n} batch{'es' if n != 1 else ''})" if sc is not None
+                                          else f"{o} ({n} unrated)" for o, sc, n in mine[:4]))
+    if v.storage_note:
+        print(f"  Storage:     {v.storage_note}")
+    if args.alpha is not None and args.months is not None:
+        temp = calcs.STORAGE_TEMPS_F.get(args.storage, None)
+        temp = float(args.storage) if temp is None else temp
+        retained = v.alpha_retained_6mo_pct or calcs.DEFAULT_RETAINED_6MO_PCT
+        now = calcs.alpha_after_storage(args.alpha, retained, args.months * 30.4, temp, args.packaging)
+        basis = (f"{retained:g}% kept after 6 months at room temperature (USDA)" if v.alpha_retained_6mo_pct
+                 else f"no published storage data; assumed {retained:g}% kept after 6 months")
+        print(f"  After {args.months:g} months ({args.storage}, {args.packaging}): about {now:.1f}% alpha "
+              f"(from {args.alpha:g}%; {basis})")
+    sources = "; ".join(x for x in (v.spec_sources and f"specs: {v.spec_sources}", v.curation_sources) if x)
+    if sources:
+        print(f"  Sources:     {sources}")
+    print("\n" + HOP_CREDITS)
 
 
 def cmd_recommend(args: argparse.Namespace) -> None:
@@ -115,6 +189,16 @@ def main(argv: list[str] | None = None) -> None:
     sk.add_argument("--temp", type=float, default=38, help="Keg temperature °F")
     sk.add_argument("--cost", type=float, help="Ingredient cost in dollars")
     sk.set_defaults(func=cmd_keg)
+
+    sh = sub.add_parser("hop", help="Hop profile: specs, aroma, lineage, substitutes, pairings, storage")
+    sh.add_argument("hop", help='Hop variety, e.g. "Citra"')
+    sh.add_argument("--alpha", type=float, help="Alpha %% on the package (for a storage estimate)")
+    sh.add_argument("--months", type=float, help="Months since packaging (for a storage estimate)")
+    sh.add_argument("--storage", default="freezer", help="freezer, fridge, room, or a temperature in °F")
+    sh.add_argument("--packaging", default="barrier", choices=["barrier", "open"],
+                    help="barrier = vacuum/nitrogen-flushed foil (default); open = loosely bagged")
+    sh.add_argument("--history", default=None, help="Folder with batch CSVs (for your pairings)")
+    sh.set_defaults(func=cmd_hop)
 
     sa = sub.add_parser("about", help="Version and data credits")
     sa.set_defaults(func=cmd_about)

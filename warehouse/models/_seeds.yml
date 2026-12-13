@@ -48,6 +48,15 @@ seeds:
         alpha_low_pct: double
         alpha_high_pct: double
         also_try_styles: varchar
+        spec_name: varchar
+        alpha_retained_6mo_pct: double
+        storage_note: varchar
+        lineage: varchar
+        profile: varchar
+        usage_details: varchar
+        substitutes: varchar
+        pairings: varchar
+        curation_sources: varchar
   - name: styles
     description: >
       Canonical beer style names and their family (seeds_reference/, public). The shared vocabulary
@@ -93,4 +102,36 @@ seeds:
         srm_high: double
         tags: varchar
         url: varchar
+  - name: hop_specs
+    description: >
+      Published hop specs for ~220 varieties (seeds_reference/, public), built by scripts/import_hop_specs.py from
+      HopDatabase (MIT, Kasper Andreas Rømer Grøntved; growers' published specs, source link per row) and
+      Wall Brew common-beer-data (MIT; substitute lists). chem_purpose is HopDatabase's chemistry-based class,
+      not brewing tradition. License texts in seeds_reference/LICENSES/.
+    config:
+      column_types:
+        hop: varchar
+        country: varchar
+        chem_purpose: varchar
+        alpha_low_pct: double
+        alpha_high_pct: double
+        beta_low_pct: double
+        beta_high_pct: double
+        oil_low_ml: double
+        oil_high_ml: double
+        cohumulone_low_pct: double
+        cohumulone_high_pct: double
+        aroma_tags: varchar
+        aroma_citrus: double
+        aroma_tropical: double
+        aroma_stone_fruit: double
+        aroma_berry: double
+        aroma_floral: double
+        aroma_grassy: double
+        aroma_herbal: double
+        aroma_spice: double
+        aroma_resin_pine: double
+        wallbrew_substitutes: varchar
+        spec_sources: varchar
+        source_url: varchar
 

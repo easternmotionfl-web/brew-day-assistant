@@ -6,11 +6,16 @@ with hop_batches as (
 
 select
     hb.hop,
-    v.origin,
+    v.country,
     v.purpose,
     v.flavor_families,
     v.alpha_low_pct,
     v.alpha_high_pct,
+    v.beta_low_pct,
+    v.beta_high_pct,
+    v.oil_low_ml,
+    v.oil_high_ml,
+    v.substitutes,
     count(*)                         as batches,
     count(f.avg_overall)             as rated_batches,
     round(avg(f.avg_overall), 2)     as avg_overall,
@@ -19,5 +24,5 @@ select
 from hop_batches hb
 join {{ ref('fct_batches') }} f using (batch_id)
 left join {{ ref('stg_hop_varieties') }} v using (hop)
-group by 1, 2, 3, 4, 5, 6
+group by all
 order by avg_overall desc nulls last

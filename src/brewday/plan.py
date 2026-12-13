@@ -198,6 +198,19 @@ def style_guide_line(recipe: Recipe, guides: dict | None = None, links: dict | N
     return f"Style:   vs {entry.label}: " + (f"heads-up, {notes}" if notes else "all targets in range")
 
 
+def substitutes_line(recipe: Recipe, varieties: dict | None = None) -> str | None:
+    """'Subs:    Citra -> Simcoe, Mosaic; Cascade -> Centennial, Amarillo' for the recipe's hops."""
+    from .reference import load_hop_varieties
+
+    varieties = load_hop_varieties() if varieties is None else varieties
+    parts = []
+    for name in dict.fromkeys(h.name for h in recipe.hops):
+        v = varieties.get(name)
+        if v and v.substitutes:
+            parts.append(f"{name} -> {', '.join(v.substitutes[:2])}")
+    return "Subs:    " + "; ".join(parts) if parts else None
+
+
 def render_plan(recipe: Recipe, guides: dict | None = None, links: dict | None = None) -> str:
     w = recipe.water()
     e = recipe.equipment
@@ -214,6 +227,9 @@ def render_plan(recipe: Recipe, guides: dict | None = None, links: dict | None =
     style_line = style_guide_line(recipe, guides, links)
     if style_line:
         lines.append(style_line)
+    subs_line = substitutes_line(recipe)
+    if subs_line:
+        lines.append(subs_line)
     lines.append("")
     phase = None
     for s in build_plan(recipe):

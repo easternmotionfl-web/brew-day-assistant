@@ -9,3 +9,6 @@ select 'hop', hop
 from {{ ref('stg_hop_varieties') }}
 where alpha_low_pct > alpha_high_pct
    or alpha_low_pct not between 0 and 25
+   or beta_low_pct > beta_high_pct
+   or oil_low_ml > oil_high_ml
+   or alpha_retained_6mo_pct not between 1 and 100

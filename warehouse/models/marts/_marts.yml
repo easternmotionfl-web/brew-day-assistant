@@ -97,3 +97,9 @@ models:
       - name: tag
         tests: [unique]
 
+  - name: mart_hop_pairings
+    description: Pairs of hops used in the same batch, with how those beers scored and whether the pair is in either hop's curated pairings.
+    tests:
+      - dbt_utils_free_unique_combo:
+          arguments: {columns: [hop_a, hop_b]}
+

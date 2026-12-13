@@ -40,22 +40,55 @@ class YeastSpec:
     also_try_styles: tuple[str, ...] = ()
 
 
+AROMA_AXES = ("citrus", "tropical", "stone_fruit", "berry", "floral", "grassy", "herbal", "spice", "resin_pine")
+# Aroma axis -> flavor family, for hops without curated families (score >= 3, same as stg_hop_varieties).
+AXIS_FAMILY = {"citrus": "citrus", "tropical": "tropical", "stone_fruit": "stone_fruit", "berry": "berry",
+               "floral": "floral", "grassy": "grassy", "herbal": "herbal", "spice": "spicy", "resin_pine": "pine"}
+
+
 @dataclass(frozen=True)
 class HopVariety:
     name: str
     origin: str
-    purpose: str
-    alpha_low_pct: float
-    alpha_high_pct: float
+    purpose: str  # brewing tradition (curated): aroma | bittering | dual; "" if not curated
+    alpha_low_pct: float | None
+    alpha_high_pct: float | None
     flavor_families: tuple[str, ...]
     aroma_notes: str
     recommended_styles: tuple[str, ...] = ()
     also_try_styles: tuple[str, ...] = ()
+    is_curated: bool = True
+    spec_name: str = ""
+    country: str = ""
+    chem_purpose: str = ""  # HopDatabase's chemistry-based class
+    published_alpha: tuple = (None, None)
+    beta: tuple = (None, None)
+    oil_ml: tuple = (None, None)
+    cohumulone: tuple = (None, None)
+    aroma_scores: tuple = ()  # (axis, score) pairs in AROMA_AXES order; empty if unknown
+    aroma_tags: tuple[str, ...] = ()
+    substitutes: tuple[str, ...] = ()
+    substitutes_source: str = ""
+    pairings: tuple[str, ...] = ()
+    lineage: str = ""
+    profile: str = ""
+    usage_details: str = ""
+    alpha_retained_6mo_pct: float | None = None
+    storage_note: str = ""
+    spec_sources: str = ""
+    source_url: str = ""
+    curation_sources: str = ""
 
     @property
-    def alpha_typical_pct(self) -> float:
-        """Midpoint of the published range (same as stg_hop_varieties.alpha_typical_pct)."""
+    def alpha_typical_pct(self) -> float | None:
+        """Midpoint of the typical range (same as stg_hop_varieties.alpha_typical_pct)."""
+        if self.alpha_low_pct is None or self.alpha_high_pct is None:
+            return None
         return round((self.alpha_low_pct + self.alpha_high_pct) / 2, 2)
+
+    @property
+    def aroma(self) -> dict[str, float]:
+        return dict(self.aroma_scores)
 
 
 def _rows(path: Path) -> list[dict]:
@@ -97,27 +130,90 @@ def load_yeasts(reference_dir: str | Path = REFERENCE_DIR) -> dict[str, YeastSpe
     }
 
 
+def _f(v: str | None) -> float | None:
+    v = (v or "").strip()
+    return float(v) if v else None
+
+
+def _list(v: str | None) -> tuple[str, ...]:
+    return tuple(x.strip() for x in (v or "").split(";") if x.strip())
+
+
 def load_hop_varieties(reference_dir: str | Path = REFERENCE_DIR) -> dict[str, HopVariety]:
-    return {
-        r["hop"].strip(): HopVariety(
-            name=r["hop"].strip(),
-            origin=r["origin"],
-            purpose=r["purpose"].lower(),
-            alpha_low_pct=float(r["alpha_low_pct"]),
-            alpha_high_pct=float(r["alpha_high_pct"]),
-            flavor_families=_split(r["flavor_families"]),
-            aroma_notes=r["aroma_notes"],
-            recommended_styles=_split(r.get("recommended_styles")),
-            also_try_styles=_split(r.get("also_try_styles")),
+    """Curated hops (hop_varieties.csv) merged with published specs (hop_specs.csv). Mirrors stg_hop_varieties."""
+    reference_dir = Path(reference_dir)
+    specs = {r["hop"].strip(): r for r in _rows(reference_dir / "hop_specs.csv")}
+    curated = _rows(reference_dir / "hop_varieties.csv")
+    out: dict[str, HopVariety] = {}
+    used_specs = set()
+
+    def build(c: dict | None, sp: dict | None) -> HopVariety:
+        c, sp = c or {}, sp or {}
+        scores = tuple((a, float(sp[f"aroma_{a}"])) for a in AROMA_AXES) if sp.get("aroma_citrus", "").strip() else ()
+        families = _split(c.get("flavor_families")) or tuple(AXIS_FAMILY[a] for a, v in scores if v >= 3)
+        cur_subs = _list(c.get("substitutes"))
+        wall_subs = _list(sp.get("wallbrew_substitutes"))
+        return HopVariety(
+            name=(c.get("hop") or sp.get("hop", "")).strip(),
+            origin=c.get("origin", ""),
+            purpose=(c.get("purpose") or "").lower(),
+            alpha_low_pct=_f(c.get("alpha_low_pct")) if c.get("alpha_low_pct") else _f(sp.get("alpha_low_pct")),
+            alpha_high_pct=_f(c.get("alpha_high_pct")) if c.get("alpha_high_pct") else _f(sp.get("alpha_high_pct")),
+            flavor_families=families,
+            aroma_notes=c.get("aroma_notes") or ", ".join(_split(sp.get("aroma_tags"))),
+            recommended_styles=_split(c.get("recommended_styles")),
+            also_try_styles=_split(c.get("also_try_styles")),
+            is_curated=bool(c),
+            spec_name=sp.get("hop", ""),
+            country=sp.get("country") or c.get("origin", ""),
+            chem_purpose=sp.get("chem_purpose", ""),
+            published_alpha=(_f(sp.get("alpha_low_pct")), _f(sp.get("alpha_high_pct"))),
+            beta=(_f(sp.get("beta_low_pct")), _f(sp.get("beta_high_pct"))),
+            oil_ml=(_f(sp.get("oil_low_ml")), _f(sp.get("oil_high_ml"))),
+            cohumulone=(_f(sp.get("cohumulone_low_pct")), _f(sp.get("cohumulone_high_pct"))),
+            aroma_scores=scores,
+            aroma_tags=_split(sp.get("aroma_tags")),
+            substitutes=cur_subs or wall_subs,
+            substitutes_source="curated" if cur_subs else ("Wall Brew" if wall_subs else ""),
+            pairings=_list(c.get("pairings")),
+            lineage=c.get("lineage", ""),
+            profile=c.get("profile", ""),
+            usage_details=c.get("usage_details", ""),
+            alpha_retained_6mo_pct=_f(c.get("alpha_retained_6mo_pct")),
+            storage_note=c.get("storage_note", ""),
+            spec_sources=sp.get("spec_sources", ""),
+            source_url=sp.get("source_url", ""),
+            curation_sources=c.get("curation_sources", ""),
         )
-        for r in _rows(Path(reference_dir) / "hop_varieties.csv")
-    }
+
+    for c in curated:
+        key = (c.get("spec_name") or "").strip() or c["hop"].strip()
+        sp = specs.get(key)
+        if sp:
+            used_specs.add(key)
+        v = build(c, sp)
+        out[v.name] = v
+    for name, sp in specs.items():
+        if name not in used_specs and name not in out:
+            out[name] = build(None, sp)
+    return out
+
+
+def aroma_similarity(a: HopVariety, b: HopVariety) -> float | None:
+    """Cosine similarity of two hops' 9-axis aroma scores (None if either lacks scores)."""
+    va, vb = a.aroma, b.aroma
+    if not va or not vb:
+        return None
+    dot = sum(va[k] * vb[k] for k in AROMA_AXES)
+    na = sum(v * v for v in va.values()) ** 0.5
+    nb = sum(v * v for v in vb.values()) ** 0.5
+    return dot / (na * nb) if na and nb else None
 
 
 def similar_hops(
     hop: str, varieties: dict[str, HopVariety], exclude: set[str] | frozenset[str] = frozenset()
 ) -> list[tuple[HopVariety, tuple[str, ...]]]:
-    """Varieties that share flavor families with `hop`, most overlap first.
+    """Varieties that share flavor families with `hop`, most similar first (aroma scores, then overlap).
 
     Returns (variety, shared_families) pairs; skips `hop` itself and anything in `exclude`.
     """
@@ -131,9 +227,11 @@ def similar_hops(
         shared = tuple(f for f in base.flavor_families if f in v.flavor_families)
         if shared:
             union = set(base.flavor_families) | set(v.flavor_families)
-            ranked.append((len(shared), len(shared) / len(union), v, shared))
-    ranked.sort(key=lambda x: (-x[0], -x[1], x[2].name))
-    return [(v, shared) for _, _, v, shared in ranked]
+            sim = aroma_similarity(base, v)
+            # Aroma-score similarity first when both hops have scores, then flavor-family overlap.
+            ranked.append((-(sim if sim is not None else -1), -len(shared), -len(shared) / len(union), v.name, v, shared))
+    ranked.sort(key=lambda x: x[:4])
+    return [(v, shared) for *_, v, shared in ranked]
 
 
 def suggestion_tier(is_traditional: bool, brewed_in_style: bool, avg_in_style: float | None) -> int:

@@ -136,6 +136,32 @@ def ibu_tinseth(alpha_pct: float, oz: float, boil_min: float, volume_gal: float,
     return utilization * mg_per_l_alpha
 
 
+# Hop storage (Mark Garetz, "Hop Storage", Brewing Techniques): alpha decays exponentially.
+# k comes from the share of alpha left after 6 months at 68°F; the rate halves for every 27°F (15°C) colder
+# (temperature factor = 1 at 68°F); oxygen-barrier, nitrogen-flushed packaging halves it again (SF 0.5),
+# an ordinary poly bag is SF 1.
+STORAGE_TEMPS_F = {"freezer": 0.0, "fridge": 38.0, "room": 72.0}
+PACKAGING_FACTOR = {"open": 1.0, "barrier": 0.5}
+DEFAULT_RETAINED_6MO_PCT = 60.0  # assumption when a variety has no published storage figure
+
+
+def hop_storage_temp_factor(temp_f: float) -> float:
+    """Garetz temperature factor: 1.0 at 68°F, halving for every 27°F colder."""
+    return 2 ** ((temp_f - 68.0) / 27.0)
+
+
+def alpha_after_storage(alpha_pct: float, retained_6mo_pct: float, days: float,
+                        temp_f: float = 68.0, packaging: str = "open") -> float:
+    """Estimated alpha acid % after `days` of storage.
+
+    retained_6mo_pct: % of alpha a variety keeps after 6 months at 68°F (e.g. USDA: Cascade 40, Magnum 90).
+    """
+    if not 0 < retained_6mo_pct <= 100:
+        raise ValueError("retained_6mo_pct must be in (0, 100]")
+    k = math.log(100.0 / retained_6mo_pct) / 180.0
+    return alpha_pct * math.exp(-k * hop_storage_temp_factor(temp_f) * PACKAGING_FACTOR[packaging] * days)
+
+
 def total_ibu(
     additions: Iterable[tuple[float, float, float]], volume_gal: float, og: float
 ) -> float:

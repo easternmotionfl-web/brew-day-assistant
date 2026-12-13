@@ -97,8 +97,17 @@ models:
               arguments:
                 values: [aroma, bittering, dual]
       - name: alpha_typical_pct
-        description: Midpoint of the published alpha range; used when a batch's alpha is blank.
-        tests: [not_null]
+        description: Midpoint of the typical alpha range (curated, else published); used when a batch's alpha is blank.
+        tests:
+          - not_null:
+              config: {where: "is_curated"}
+      - name: is_curated
+        description: True for the hops with written profile, lineage, usage, styles and pairings (hop_varieties.csv).
+      - name: substitutes_source
+        tests:
+          - accepted_values:
+              arguments:
+                values: [curated, Wall Brew]
 
   - name: stg_styles
     description: Canonical style names and families.

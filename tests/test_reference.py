@@ -20,7 +20,8 @@ def test_reference_tables_load():
     assert yeasts["LalBrew Windsor"].attenuation_low_pct == 65
     assert hops["Citra"].alpha_typical_pct == 13.0
     assert all(y.attenuation_low_pct <= y.attenuation_high_pct for y in yeasts.values())
-    assert all(h.alpha_low_pct <= h.alpha_high_pct for h in hops.values())
+    assert all(h.alpha_low_pct <= h.alpha_high_pct for h in hops.values() if None not in (h.alpha_low_pct, h.alpha_high_pct))
+    assert len(hops) > 200 and sum(h.is_curated for h in hops.values()) == 19
 
 
 def test_every_sample_yeast_and_hop_has_reference_specs():
@@ -92,7 +93,8 @@ def test_style_vocabulary_covers_everything():
     for y in load_yeasts().values():
         assert y.recommended_styles and set(y.recommended_styles) <= styles, y.name
     for h in load_hop_varieties().values():
-        assert h.recommended_styles and set(h.recommended_styles) <= styles, h.name
+        assert set(h.recommended_styles) <= styles, h.name
+        assert h.recommended_styles or not h.is_curated, h.name
     for spec in list(load_yeasts().values()) + list(load_hop_varieties().values()):
         assert set(spec.also_try_styles) <= styles, spec.name
     assert {b.style for b in load_history(SEEDS)} <= styles

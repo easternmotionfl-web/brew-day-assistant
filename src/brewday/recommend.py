@@ -63,6 +63,27 @@ def hop_performance(batches: list[Batch], min_batches: int = 2) -> list[tuple[st
     return sorted(ranked, key=lambda x: -x[1])
 
 
+def _hop_blurb(v: HopVariety) -> str:
+    """'United States; pear, watermelon, stone fruit': country and the first three aroma notes."""
+    notes = [n.strip() for n in v.aroma_notes.split(",") if n.strip()][:3]
+    return "; ".join(x for x in (v.country or v.origin, ", ".join(notes)) if x)
+
+
+def hop_pairings(batches: list[Batch]) -> list[tuple[str, str, float | None, int]]:
+    """(hop_a, hop_b, avg score, batches together), best first. Same pairs and averages as mart_hop_pairings."""
+    together: dict[tuple[str, str], list] = defaultdict(list)
+    for b in batches:
+        hops = sorted(set(b.hops))
+        for i, a in enumerate(hops):
+            for c in hops[i + 1:]:
+                together[(a, c)].append(b.overall)
+    out = []
+    for (a, c), scores in together.items():
+        rated = [s for s in scores if s is not None]
+        out.append((a, c, round(mean(rated), 2) if rated else None, len(scores)))
+    return sorted(out, key=lambda x: (x[2] is None, -(x[2] or 0), -x[3], x[0], x[1]))
+
+
 def yeast_performance(batches: list[Batch], min_batches: int = 2) -> list[tuple[str, float, int]]:
     by_yeast = defaultdict(list)
     for b in _rated(batches):
@@ -189,7 +210,7 @@ def recommend(
             v, shared = similar[0]
             recs.append(Recommendation(
                 "ingredient", f"Try {v.name} next to {hop}",
-                f"{v.name} ({v.origin}, {v.aroma_notes}) shares {' and '.join(f.replace('_', ' ') for f in shared)} "
+                f"{v.name} ({_hop_blurb(v)}) shares {' and '.join(f.replace('_', ' ') for f in shared)} "
                 f"character with {hop}, and you haven't brewed with it yet."))
 
     # 4b. Yeast that shows up in your best beers.

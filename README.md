@@ -31,14 +31,14 @@ flowchart LR
 | `equipment/*.toml` | Reusable equipment profiles: volumes, losses, heat-up times, chiller type, pump, hop basket |
 | `src/brewday/reference.py` | Yeast and hop reference specs: attenuation and temperature ranges per strain, alpha range and flavor families per hop variety |
 | `src/brewday/recommend.py` | Rebrew picks, new styles in your best-rated family, best-performing hops plus an untried hop with a similar flavor profile, yeast that finished short of spec, process fixes mined from tasting notes, efficiency drift |
-| `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 63 data tests, semantic models + 12 metrics |
+| `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 65 data tests, semantic models + 12 metrics |
 
 ## Quick start
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev,warehouse]"
-make test             # 74 pytest tests
+make test             # 81 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
@@ -89,6 +89,24 @@ Based on Brewers Association 2026 Beer Style Guidelines with changes. Used with 
 
 `brewday about` prints the version and the credits for whichever style data is loaded.
 
+### Hops
+
+```
+$ brewday hop Cascade --alpha 6.5 --months 8 --storage room --packaging open
+Cascade  (United States)
+  Usage:       aroma
+  Alpha:       4.5-7% typical, 4-9% published
+  Beta:        4.5-9%   Cohumulone: 29-40%   Oil: 0.5-2 ml/100g
+  Profile:     Grapefruit and floral; the signature American pale ale hop.
+  Lineage:     USDA-bred in Oregon from an open-pollinated seedling of Fuggle x (Serebrianka x Fuggle seedling); ...
+  Substitutes: Centennial, Amarillo, Ahtanum (curated)
+  Similar:     Cashmere, CTZ, Hallertau Blanc (by aroma)
+  Storage:     USDA: poor storage, retained 40% of alpha after 6 months at room temperature
+  After 8 months (room, open): about 1.6% alpha (from 6.5%; 40% kept after 6 months at room temperature (USDA))
+```
+
+`--storage` takes `freezer`, `fridge`, `room` or a temperature in °F; `--packaging` is `barrier` (vacuum or nitrogen-flushed foil, the default) or `open`. `brewday plan` also lists substitutes for the recipe's hops.
+
 ### Keg metrics
 
 ```
@@ -108,8 +126,8 @@ $ brewday recommend
    Scored 4.6/5 and tasters want it again, but you haven't brewed an American Pale Ale since Feb 2026.
 4. [new_style] Try a Schwarzbier
    Your Dark beers average 4.3/5 across 3 batches, and you haven't brewed a Schwarzbier yet. Fits: SafLager W-34/70 yeast, Magnum and Hallertau hops.
-8. [ingredient] Try Idaho 7 next to Mosaic
-   Idaho 7 (US, apricot, papaya, pine) shares tropical and pine character with Mosaic, and you haven't brewed with it yet.
+8. [ingredient] Try Bru-1 next to Mosaic
+   Bru-1 (United States; citrus, eucalyptus, fennel) shares tropical and pine character with Mosaic, and you haven't brewed with it yet.
 9. [process] Raise mash temp on beers that came out thin
    2 batches called thin or watery (First Light Blonde, Mosaic Haze); they mashed at 152°F on average.
 12. [process] Help SafAle US-05 finish drier
@@ -134,6 +152,26 @@ Lager                            82.9                 4.25
 ```
 
 Metrics: `batches_brewed`, `pints_poured`, `avg_abv`, `avg_attenuation`, `avg_efficiency_delta`, `avg_overall_score`, `cost_per_pint` (ratio, packaged batches only), `brew_again_rate` (ratio), and supporting totals.
+
+## Hop data
+
+Hop data comes from open sources plus our own curation, and every row records where it came from:
+
+| Layer | Source | License | What it gives |
+|---|---|---|---|
+| `hop_specs.csv` (220 hops) | [HopDatabase](https://github.com/kasperg3/HopDatabase) by Kasper Andreas Rømer Grøntved, compiled from Yakima Chief Hops, BarthHaas, Hopsteiner and Crosby Hops specs | MIT | Country, alpha/beta/oil/cohumulone ranges, aroma tags and 9-axis aroma scores, source link |
+| | [common-beer-data](https://github.com/Wall-Brew-Co/common-beer-data) by Wall Brew Co | MIT | Substitute lists (uneven, so curated lists override them) |
+| `hop_varieties.csv` (19 curated hops) | [USDA-ARS hop cultivar descriptions](https://www.ars.usda.gov/research/docs.htm?docid=14772) | US government work | Lineage and alpha retained after 6 months at room temperature, for cultivars USDA describes |
+| | Written for this project | MIT (this repo) | Profile, usage notes, substitutes, pairings, styles, lineage for non-USDA hops |
+
+`scripts/import_hop_specs.py` rebuilds `hop_specs.csv` from both MIT datasets at pinned commits; their license texts are in `warehouse/seeds_reference/LICENSES/`. `stg_hop_varieties` (and `reference.load_hop_varieties` in Python) merges the two files: curated values win, specs fill the rest, and hops without curated flavor families get them from aroma scores of 3 or more. HopDatabase's own purpose label is chemistry-based, so it's kept as `chem_purpose`, separate from the curated brewing `purpose`.
+
+What it adds:
+
+- **Typical vs. published alpha:** curated hops keep a narrower typical range (used to fill blank alphas); `published_alpha_*` is the full range growers publish.
+- **Hop age:** `calcs.alpha_after_storage` uses Mark Garetz's storage model: exponential loss set by the share of alpha a variety keeps after 6 months at 68°F, halving for every 27°F colder, and halved again in oxygen-barrier packaging. Varieties with no published storage figure assume 60% and say so.
+- **Similar hops by aroma:** `similar_hops` ranks by cosine similarity of the 9-axis aroma scores when both hops have them.
+- **Your pairings:** `mart_hop_pairings` (and `recommend.hop_pairings`) shows which hops you've used together and how those beers scored, flagged when the pair is also a curated pairing.
 
 ## Style guides (educational)
 
@@ -189,7 +227,8 @@ Two reference tables in `warehouse/seeds_reference/` are public and load with ei
 | Seed | Grain | Key columns |
 |---|---|---|
 | `yeasts` | one row per strain | lab, dry/liquid, family, attenuation range, temperature range, flocculation, alcohol tolerance (manufacturer data sheets), recommended styles, also-try styles |
-| `hop_varieties` | one row per variety | origin, purpose, typical alpha range, flavor families, aroma notes, recommended styles, also-try styles |
+| `hop_varieties` | one row per curated variety (19) | purpose, typical alpha range, flavor families, recommended and also-try styles, lineage, profile, usage notes, substitutes, pairings, storage (alpha kept after 6 months) and sources |
+| `hop_specs` | one row per variety (220) | country, alpha/beta/oil/cohumulone ranges as published by growers, aroma tags, 9-axis aroma scores (0-5), Wall Brew substitutes, source link |
 | `styles` | one row per style | style family. The shared style vocabulary for `batches.style`, the recommender's style catalog, and every `recommended_styles` list |
 
 They add four things downstream:
