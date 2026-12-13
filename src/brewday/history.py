@@ -13,6 +13,73 @@ from . import calcs
 from .reference import REFERENCE_DIR, YeastSpec, load_hop_varieties, load_yeasts
 
 
+LOG_TYPES = ("gravity", "temperature", "dry_hop", "addition", "transfer", "package", "note")
+LOG_TYPE_ORDER = {t: i for i, t in enumerate(LOG_TYPES, 1)}   # mirrors the dbt macro log_type_order
+
+
+def _g(x: float) -> str:
+    """Number without trailing zeros, like printf('%g') in DuckDB."""
+    return f"{x:g}"
+
+
+@dataclass
+class LogEntry:
+    """One fermentation-log entry (a row of batch_log.csv)."""
+    log_date: date
+    entry_type: str
+    item: str | None = None
+    amount: float | None = None
+    unit: str | None = None
+    gravity: float | None = None
+    temp_f: float | None = None
+    notes: str | None = None
+
+    @property
+    def is_fermentation_reading(self) -> bool:
+        """Gravity readings that track fermentation (pre-boil is brew-day calibration)."""
+        return self.entry_type == "gravity" and (self.item or "").lower() != "pre-boil"
+
+    @property
+    def text(self) -> str:
+        """Readable line for the entry. Mirrors the dbt macro log_entry_text."""
+        t = self.entry_type
+        if t == "gravity":
+            head = f"Gravity {self.gravity:.3f}" + (f" ({self.item})" if self.item else "")
+        elif t == "temperature":
+            head = f"Temp {_g(self.temp_f)}°F"
+        elif t == "dry_hop":
+            head = f"Dry hop {_g(self.amount)} {self.unit or 'oz'} {self.item}"
+        elif t == "addition":
+            amount = f"{_g(self.amount)} {self.unit or ''} " if self.amount is not None else ""
+            head = f"Added {amount}{self.item}"
+        elif t == "transfer":
+            head = "Transferred" + (f" to {self.item}" if self.item else "")
+        elif t == "package":
+            head = "Packaged" + (f" ({self.item})" if self.item else "")
+        else:
+            head = self.notes if self.notes is not None else (self.item or "")
+        if self.temp_f is not None and t != "temperature":
+            head += f" at {_g(self.temp_f)}°F"
+        if self.notes is not None and t != "note":
+            head += f" - {self.notes}"
+        return head.strip()
+
+    def sort_key(self) -> tuple:
+        return (LOG_TYPE_ORDER.get(self.entry_type, 7), self.item or "", self.text)
+
+
+@dataclass
+class LogDay:
+    """One logged day of a batch (same as a row of mart_batch_timeline)."""
+    log_date: date
+    day_number: int
+    entries: str
+    gravity: float | None
+    attenuation_so_far_pct: float | None
+    points_dropped: float | None
+    is_stable: bool | None
+
+
 @dataclass
 class HopUse:
     hop: str
@@ -31,13 +98,13 @@ class Batch:
     style_family: str
     brew_date: date
     mash_temp_f: float
-    actual_og: float
-    actual_fg: float
+    actual_og: float | None  # None until measured
+    actual_fg: float | None  # None while the batch is still fermenting
     target_efficiency_pct: float
-    volume_into_fermenter_gal: float
+    volume_into_fermenter_gal: float | None
     yeast: str
     volume_packaged_gal: float | None
-    ingredient_cost_usd: float
+    ingredient_cost_usd: float | None
     hops: list[str] = field(default_factory=list)
     hop_additions: list[HopUse] = field(default_factory=list)
     yeast_spec: YeastSpec | None = None
@@ -45,20 +112,70 @@ class Batch:
     color_bill: list[tuple[float, float]] = field(default_factory=list)  # (lbs, lovibond)
     fermentables: list[tuple[float, float, bool]] = field(default_factory=list)
     scores: list[dict] = field(default_factory=list)
+    log: list[LogEntry] = field(default_factory=list)
+
+    def timeline(self) -> list[LogDay]:
+        """One row per logged day, numbered from brew day (day 0). Mirrors mart_batch_timeline.
+
+        The day's gravity is its lowest fermentation reading; points_dropped and is_stable compare it
+        with the previous day that had a reading (stable = same gravity to 0.001).
+        """
+        by_day: dict[date, list[LogEntry]] = defaultdict(list)
+        for e in self.log:
+            by_day[e.log_date].append(e)
+        days, prev = [], None
+        for d in sorted(by_day):
+            entries = sorted(by_day[d], key=LogEntry.sort_key)
+            readings = [e.gravity for e in entries if e.is_fermentation_reading and e.gravity is not None]
+            gravity = min(readings) if readings else None
+            dropped = stable = atten = None
+            if gravity is not None:
+                if prev is not None:
+                    dropped = round((prev - 1.0) * 1000.0 - (gravity - 1.0) * 1000.0, 0)
+                    stable = abs(gravity - prev) < 0.0005
+                if self.actual_og is not None:
+                    atten = round(100.0 * (self.actual_og - gravity) / (self.actual_og - 1.0), 1)
+                prev = gravity
+            days.append(LogDay(d, (d - self.brew_date).days, "; ".join(e.text for e in entries),
+                               gravity, atten, dropped, stable))
+        return days
 
     @property
-    def actual_efficiency_pct(self) -> float:
-        """Brewhouse efficiency recalculated from the grain bill and measured OG."""
+    def latest_gravity(self) -> float | None:
+        """Most recent fermentation reading (fct_batches.latest_gravity)."""
+        readings = [day.gravity for day in self.timeline() if day.gravity is not None]
+        return readings[-1] if readings else None
+
+    @property
+    def gravity_stable(self) -> bool | None:
+        """True when the latest reading matches the previous one (fct_batches.gravity_stable)."""
+        readings = [day for day in self.timeline() if day.gravity is not None]
+        return readings[-1].is_stable if readings else None
+
+    @property
+    def is_fermenting(self) -> bool:
+        """True until a final gravity is logged."""
+        return self.actual_fg is None
+
+    @property
+    def actual_efficiency_pct(self) -> float | None:
+        """Brewhouse efficiency recalculated from the grain bill and measured OG (None until both are logged)."""
+        if self.actual_og is None or not self.volume_into_fermenter_gal:
+            return None
         return 100 * calcs.brewhouse_efficiency(
             self.fermentables, self.actual_og, self.volume_into_fermenter_gal)
 
     @property
-    def abv(self) -> float:
+    def abv(self) -> float | None:
+        if self.actual_og is None or self.actual_fg is None:
+            return None
         return calcs.abv(self.actual_og, self.actual_fg)
 
     @property
-    def attenuation_pct(self) -> float:
+    def attenuation_pct(self) -> float | None:
         """Apparent attenuation in %, rounded to 0.1 like fct_batches.apparent_attenuation_pct."""
+        if self.actual_og is None or self.actual_fg is None:
+            return None
         return round(100 * calcs.apparent_attenuation(self.actual_og, self.actual_fg), 1)
 
     @property
@@ -79,7 +196,7 @@ class Batch:
 
     def style_values(self) -> dict:
         """Measured values compared with style guides (same as int_batch_style_checks)."""
-        return {"OG": self.actual_og, "FG": self.actual_fg, "ABV": round(self.abv, 2),
+        return {"OG": self.actual_og, "FG": self.actual_fg, "ABV": round(self.abv, 2) if self.abv is not None else None,
                 "IBU": self.estimated_ibu, "SRM": self.srm}
 
     @property
@@ -87,7 +204,7 @@ class Batch:
         """Tinseth IBUs from the logged boil additions at measured OG (same as fct_batches.estimated_ibu)."""
         boil = [(h.alpha_pct, h.oz, h.minutes) for h in self.hop_additions
                 if h.use == "boil" and h.alpha_pct is not None]
-        if not self.hop_additions:
+        if not self.hop_additions or self.actual_og is None or not self.volume_into_fermenter_gal:
             return None
         return round(calcs.total_ibu(boil, self.volume_into_fermenter_gal, self.actual_og), 1)
 
@@ -104,6 +221,11 @@ class Batch:
     def brew_again(self) -> bool:
         return any(s["would_brew_again"] for s in self.scores)
 
+
+def _opt_float(value: str | None) -> float | None:
+    """Blank CSV cells (not measured yet) become None."""
+    value = (value or "").strip()
+    return float(value) if value else None
 
 def _read(path: Path) -> list[dict]:
     with open(path, newline="") as fh:
@@ -149,6 +271,22 @@ def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR
             "notes": row["notes"],
         })
 
+    logs = defaultdict(list)
+    log_path = seed_dir / "batch_log.csv"
+    for row in _read(log_path) if log_path.exists() else []:
+        entry_type = row["entry_type"].strip().lower()
+        unit = (row.get("unit") or "").strip() or ("oz" if entry_type == "dry_hop" else None)
+        logs[int(row["batch_id"])].append(LogEntry(
+            log_date=date.fromisoformat(row["log_date"].strip()),
+            entry_type=entry_type,
+            item=(row.get("item") or "").strip() or None,
+            amount=_opt_float(row.get("amount")),
+            unit=unit,
+            gravity=_opt_float(row.get("gravity")),
+            temp_f=_opt_float(row.get("temp_f")),
+            notes=(row.get("notes") or "").strip() or None,
+        ))
+
     batches = []
     for row in _read(seed_dir / "batches.csv"):
         bid = int(row["batch_id"])
@@ -159,13 +297,13 @@ def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR
             style_family=row["style_family"],
             brew_date=date.fromisoformat(row["brew_date"]),
             mash_temp_f=float(row["mash_temp_f"]),
-            actual_og=float(row["actual_og"]),
-            actual_fg=float(row["actual_fg"]),
+            actual_og=_opt_float(row["actual_og"]),
+            actual_fg=_opt_float(row["actual_fg"]),
             target_efficiency_pct=float(row["target_efficiency_pct"]),
-            volume_into_fermenter_gal=float(row["volume_into_fermenter_gal"]),
+            volume_into_fermenter_gal=_opt_float(row["volume_into_fermenter_gal"]),
             yeast=row["yeast"],
             volume_packaged_gal=float(row["volume_packaged_gal"]) if row["volume_packaged_gal"] else None,
-            ingredient_cost_usd=float(row["ingredient_cost_usd"]),
+            ingredient_cost_usd=_opt_float(row["ingredient_cost_usd"]),
             hops=hops[bid],
             hop_additions=additions[bid],
             yeast_spec=yeasts.get(row["yeast"].strip()),
@@ -173,5 +311,6 @@ def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR
             color_bill=colors[bid],
             fermentables=ferms[bid],
             scores=scores[bid],
+            log=logs[bid],
         ))
     return sorted(batches, key=lambda b: b.brew_date)

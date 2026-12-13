@@ -261,8 +261,8 @@ def recommend(
             "and let it warm a few degrees near the end."))
 
     # 6. Efficiency drift: your recipes may be built on the wrong number.
-    recent = batches[-5:]
-    gap = mean(b.actual_efficiency_pct - b.target_efficiency_pct for b in recent)
+    recent = [b for b in batches if b.actual_efficiency_pct is not None][-5:]
+    gap = mean(b.actual_efficiency_pct - b.target_efficiency_pct for b in recent) if recent else 0
     if abs(gap) >= 4:
         direction = "under" if gap < 0 else "over"
         actual = mean(b.actual_efficiency_pct for b in recent)

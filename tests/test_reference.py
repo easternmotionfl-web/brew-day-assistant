@@ -166,3 +166,32 @@ def test_new_style_recs_name_fitting_ingredients():
                      hop_varieties=load_hop_varieties(), yeasts=load_yeasts())
     new = [r for r in recs if r.kind == "new_style"]
     assert new and all(" Fits: " in r.reason for r in new)
+
+
+def test_fermenting_batch_loads_with_blank_gravities(tmp_path):
+    """A batch still in the fermenter has no FG (and maybe no OG or volume) yet; nothing should crash."""
+    for f in SEEDS.glob("*.csv"):
+        shutil.copy(f, tmp_path / f.name)
+    path = tmp_path / "batches.csv"
+    rows = list(csv.DictReader(open(path)))
+    last = rows[-1]
+    for col in ("actual_og", "actual_fg", "volume_into_fermenter_gal", "volume_packaged_gal",
+                "keg_date", "ingredient_cost_usd"):
+        last[col] = ""
+    with open(path, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=rows[0].keys())
+        w.writeheader()
+        w.writerows(rows)
+    batches = load_history(tmp_path)
+    b = next(x for x in batches if x.batch_id == int(last["batch_id"]))
+    assert b.is_fermenting
+    assert b.abv is None and b.attenuation_pct is None and b.attenuation_status is None
+    assert b.actual_efficiency_pct is None and b.estimated_ibu is None
+    assert b.style_values()["ABV"] is None
+    assert recommend(batches, today=TODAY) is not None
+
+
+def test_lalbrew_new_england_in_reference():
+    spec = load_yeasts()["LalBrew New England"]
+    assert (spec.attenuation_low_pct, spec.attenuation_high_pct) == (78, 83)
+    assert (spec.temp_low_f, spec.temp_high_f) == (64, 77)

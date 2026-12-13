@@ -19,6 +19,12 @@ select
     {{ apparent_attenuation_pct('b.actual_og', 'b.actual_fg') }} as apparent_attenuation_pct,
     round({{ gravity_points('b.actual_og') }} - {{ gravity_points('b.target_og') }}, 0) as og_miss_points,
 
+    -- fermentation log (null when the batch has no log entries)
+    lg.latest_gravity,
+    lg.latest_gravity_date,
+    lg.gravity_stable,
+    lg.log_days,
+
     -- brewhouse
     b.mash_temp_f,
 
@@ -78,3 +84,4 @@ left join {{ ref('int_batch_hops_summary') }} h using (batch_id)
 left join {{ ref('stg_yeasts') }} y using (yeast)
 left join {{ ref('int_batch_style_summary') }} sg using (batch_id)
 left join {{ ref('int_batch_tastings_summary') }} t using (batch_id)
+left join {{ ref('int_batch_log_summary') }} lg using (batch_id)
