@@ -16,6 +16,7 @@ It's built like a production analytics project: a tested Python package for the 
 flowchart LR
     R[recipes/*.toml] --> P[brewday plan<br/>step-by-step brew day]
     S[warehouse/seeds<br/>batches, grain bill,<br/>hops, tastings] --> STG[staging views]
+    REF[warehouse/seeds_reference<br/>yeast + hop specs] --> STG
     STG --> INT[intermediate<br/>efficiency, SRM,<br/>hop + tasting rollups]
     INT --> M[marts<br/>fct_batches, fct_tastings,<br/>style scorecard, hop performance]
     M --> SL[semantic layer<br/>MetricFlow metrics]
@@ -28,15 +29,16 @@ flowchart LR
 | `src/brewday/calcs.py` | ABV, attenuation, OG from grain bill, brewhouse efficiency, Tinseth IBU, Morey SRM, strike temp, mash/sparge water, keg pints, carbonation PSI, priming sugar, cost per pint |
 | `src/brewday/plan.py` | Recipe + equipment profile → timed brew-day checklist with ⏰ alerts. Separate flows for single-vessel BIAB (full-volume mash, basket lift) and three-vessel (mash tun + sparge) |
 | `equipment/*.toml` | Reusable equipment profiles: volumes, losses, heat-up times, chiller type, pump, hop basket |
-| `src/brewday/recommend.py` | Rebrew picks, new styles in your best-rated family, best-performing hops, process fixes mined from tasting notes, efficiency drift |
-| `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 24 data tests, semantic models + 12 metrics |
+| `src/brewday/reference.py` | Yeast and hop reference specs: attenuation and temperature ranges per strain, alpha range and flavor families per hop variety |
+| `src/brewday/recommend.py` | Rebrew picks, new styles in your best-rated family, best-performing hops plus an untried hop with a similar flavor profile, yeast that finished short of spec, process fixes mined from tasting notes, efficiency drift |
+| `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 56 data tests, semantic models + 12 metrics |
 
 ## Quick start
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev,warehouse]"
-make test             # 38 pytest tests
+make test             # 58 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
@@ -88,10 +90,14 @@ $ brewday recommend
 1. [rebrew] Rebrew Citra Pale Ale v2
    Scored 4.6/5 and tasters want it again, but you haven't brewed an American Pale Ale since Feb 2026.
 4. [new_style] Try a Schwarzbier
-   Your Dark beers average 4.3/5 across 3 batches, and you haven't brewed a Schwarzbier yet.
+   Your Dark beers average 4.3/5 across 3 batches, and you haven't brewed a Schwarzbier yet. Fits: SafLager W-34/70 yeast, Magnum and Hallertau hops.
+8. [ingredient] Try Idaho 7 next to Mosaic
+   Idaho 7 (US, apricot, papaya, pine) shares tropical and pine character with Mosaic, and you haven't brewed with it yet.
 9. [process] Raise mash temp on beers that came out thin
    2 batches called thin or watery (First Light Blonde, Mosaic Haze); they mashed at 152°F on average.
-12. [equipment] Set your recipe efficiency to about 66%
+12. [process] Help SafAle US-05 finish drier
+   SafAle US-05 finished below its 78-82% attenuation spec on 4 of 7 batches (avg 75%, mashed at 153°F).
+13. [equipment] Set your recipe efficiency to about 66%
    Your last 5 batches came in 6.1 points under target, so your OGs are consistently off.
 ```
 
@@ -102,7 +108,15 @@ $ cd warehouse && mf query --metrics avg_overall_score,brew_again_rate --group-b
 $ mf query --metrics batches_brewed,pints_poured,cost_per_pint --group-by metric_time__year
 ```
 
-Metrics: `batches_brewed`, `pints_poured`, `avg_abv`, `avg_efficiency_delta`, `avg_overall_score`, `cost_per_pint` (ratio, packaged batches only), `brew_again_rate` (ratio), and supporting totals.
+```
+$ mf query --metrics avg_attenuation,avg_overall_score --group-by batch__yeast_family
+batch__yeast_family      avg_attenuation    avg_overall_score
+American ale                     76.7                 4.01
+British ale                      71.7                 4.17
+Lager                            82.9                 4.25
+```
+
+Metrics: `batches_brewed`, `pints_poured`, `avg_abv`, `avg_attenuation`, `avg_efficiency_delta`, `avg_overall_score`, `cost_per_pint` (ratio, packaged batches only), `brew_again_rate` (ratio), and supporting totals.
 
 ## Equipment profiles
 
@@ -125,6 +139,45 @@ efficiency = 0.68   # override after measuring a few batches
 | `batch_hops` | one row per addition | oz, alpha %, use (boil / whirlpool / dry_hop), minutes or day |
 | `tastings` | one row per taster per batch | aroma, flavor, mouthfeel, overall (1-5), brew again?, notes |
 
+Two reference tables in `warehouse/seeds_reference/` are public and load with either dataset:
+
+| Seed | Grain | Key columns |
+|---|---|---|
+| `yeasts` | one row per strain | lab, dry/liquid, family, attenuation range, temperature range, flocculation, alcohol tolerance (manufacturer data sheets), recommended styles, also-try styles |
+| `hop_varieties` | one row per variety | origin, purpose, typical alpha range, flavor families, aroma notes, recommended styles, also-try styles |
+| `styles` | one row per style | style family. The shared style vocabulary for `batches.style`, the recommender's style catalog, and every `recommended_styles` list |
+
+They add four things downstream:
+
+- **Yeast check:** `fct_batches.attenuation_status` says whether each beer finished below, within or above its yeast's published attenuation range; `mart_yeast_performance` rolls that up per strain with average scores.
+- **Alpha fallback and IBUs:** leave `alpha_pct` blank when you don't have the package and the variety's typical alpha fills in (flagged `ibu_uses_estimated_alpha`). `fct_batches.estimated_ibu` is Tinseth IBUs from what you actually added, at measured OG.
+- **Style pairings:** `mart_style_pairings` has one row per style and yeast or hop that's either matched in the reference data or that you've actually brewed in that style, with your record for it. When `recommend` suggests a style it names the fitting yeast and hops, best first. This is the base layer for recipe ideas built on your history (details below).
+- **Flavor profiles:** `hop_flavors` per batch and in `mart_hop_performance`, and `recommend` suggests an untried hop that shares flavor families with your best-performing one.
+
+### Style pairings: convention, your track record, and your ideas
+
+Published style matches are a starting point, but plenty of good beers use ingredients off the usual list. Each pairing gets a `fit_source`:
+
+| fit_source | Meaning |
+|---|---|
+| `traditional` | In the ingredient's `recommended_styles` (published convention); you haven't brewed it in this style yet |
+| `traditional_and_proven` | On the list, and you've brewed it in this style |
+| `proven_off_list` | Not on the list, but you've brewed it in this style. Found from your history automatically, no data entry |
+| `experimental` | A crossover idea you put in the ingredient's `also_try_styles`, not brewed yet |
+
+and a `suggestion_tier` that decides the order of suggestions:
+
+| Tier | Rule |
+|---|---|
+| 1 proven | Brewed in this style with an average score ≥ 4.0 (`proven_min_score`), on the list or not |
+| 2 traditional | On the published list, not proven |
+| 3 explore | An `also_try_styles` idea, or brewed off-list but unrated or scoring 3.5-4.0 |
+| 4 skip | Brewed off-list and scored below 3.5 (`skip_below_score`); left out of suggestions |
+
+So an off-list pairing that worked for you outranks an untried traditional one, one that didn't work drops out, and an `also_try_styles` idea becomes `proven_off_list` (with a score) as soon as you brew it. The thresholds are dbt vars in `dbt_project.yml` and constants in `src/brewday/reference.py`; a test keeps them equal, and Python's `pairings_for_style` returns the same rows and tiers as the mart.
+
+Style, yeast and hop names in your log must match the reference spelling. A name that isn't there raises a dbt **warning** (not an error); add a row to the reference CSV to fix it.
+
 Brewhouse efficiency isn't typed in. It's **recalculated from the grain bill and measured OG**, in both the dbt model and the Python package, so the "your efficiency is drifting" recommendation rests on the raw measurements.
 
 ### Sample data vs. your own data
@@ -139,7 +192,7 @@ make validate DATA=private
 make demo DATA=private       # recommend reads seeds_private too
 ```
 
-Under the hood, `DATA=private` sets `BREWDAY_SEEDS=seeds_private` (dbt `seed-paths`, and the `recommend` default) and `BREWDAY_DB=brewday_private.duckdb` (the DuckDB file in `profiles.yml`). For `mf query` outside `make`, export both first:
+Under the hood, `DATA=private` sets `BREWDAY_SEEDS=seeds_private` (dbt `seed-paths`, and the `recommend` default) and `BREWDAY_DB=brewday_private.duckdb` (the DuckDB file in `profiles.yml`). For `mf query` outside `make`, run `make build` (or `make validate`) with the same `DATA` first so MetricFlow points at the right database, then export both:
 
 ```bash
 export BREWDAY_SEEDS=seeds_private BREWDAY_DB=brewday_private.duckdb

@@ -16,6 +16,18 @@ models:
           - accepted_values:
               arguments:
                 values: [keg, bottle]
+      - name: style
+        description: Style name; should match a row in seeds_reference/styles.csv.
+        tests:
+          - relationships:
+              arguments: {to: ref('stg_styles'), field: style}
+              config: {severity: warn}
+      - name: yeast
+        description: Strain name; should match a row in seeds_reference/yeasts.csv.
+        tests:
+          - relationships:
+              arguments: {to: ref('stg_yeasts'), field: yeast}
+              config: {severity: warn}
 
   - name: stg_batch_fermentables
     description: Grain bill, one row per fermentable per batch.
@@ -36,6 +48,14 @@ models:
           - accepted_values:
               arguments:
                 values: [boil, whirlpool, dry_hop]
+      - name: hop
+        description: Variety name; should match a row in seeds_reference/hop_varieties.csv.
+        tests:
+          - relationships:
+              arguments: {to: ref('stg_hop_varieties'), field: hop}
+              config: {severity: warn}
+      - name: alpha_pct
+        description: Alpha acid % from the package. Leave blank to use the variety's typical alpha.
 
   - name: stg_tastings
     description: Tasting feedback, one row per taster per batch. Scores are 1-5.
@@ -45,3 +65,48 @@ models:
       - name: batch_id
         tests:
           - relationships: {arguments: {to: ref('stg_batches'), field: batch_id}}
+
+  - name: stg_yeasts
+    description: Yeast strain reference specs (manufacturer data sheets).
+    columns:
+      - name: yeast
+        tests: [unique, not_null]
+      - name: form
+        tests:
+          - accepted_values:
+              arguments:
+                values: [dry, liquid]
+      - name: flocculation
+        tests:
+          - accepted_values:
+              arguments:
+                values: [low, medium, high, very high]
+      - name: attenuation_low_pct
+        tests: [not_null]
+      - name: attenuation_high_pct
+        tests: [not_null]
+
+  - name: stg_hop_varieties
+    description: Hop variety reference specs (typical published alpha range, flavor families).
+    columns:
+      - name: hop
+        tests: [unique, not_null]
+      - name: purpose
+        tests:
+          - accepted_values:
+              arguments:
+                values: [aroma, bittering, dual]
+      - name: alpha_typical_pct
+        description: Midpoint of the published alpha range; used when a batch's alpha is blank.
+        tests: [not_null]
+
+  - name: stg_styles
+    description: Canonical style names and families.
+    columns:
+      - name: style
+        tests: [unique, not_null]
+      - name: style_family
+        tests:
+          - accepted_values:
+              arguments:
+                values: [Hoppy, Dark, Lager, Belgian, Malty, Wheat, Light, Sour, Other]

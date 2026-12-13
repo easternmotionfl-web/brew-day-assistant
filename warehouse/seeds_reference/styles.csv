@@ -1,0 +1,42 @@
+style,style_family
+American Pale Ale,Hoppy
+American IPA,Hoppy
+Hazy IPA,Hoppy
+West Coast IPA,Hoppy
+Session IPA,Hoppy
+Double IPA,Hoppy
+English IPA,Hoppy
+Irish Stout,Dark
+American Porter,Dark
+Oatmeal Stout,Dark
+Brown Ale,Dark
+Schwarzbier,Dark
+American Stout,Dark
+Imperial Stout,Dark
+Sweet Stout,Dark
+English Porter,Dark
+Czech Pilsner,Lager
+German Pils,Lager
+Helles,Lager
+Vienna Lager,Lager
+Mexican Lager,Lager
+California Common,Lager
+Belgian Blonde,Belgian
+Saison,Belgian
+Belgian Dubbel,Belgian
+Witbier,Belgian
+Farmhouse Ale,Belgian
+Amber Ale,Malty
+ESB,Malty
+Scottish Export,Malty
+Oktoberfest,Malty
+Best Bitter,Malty
+Irish Red Ale,Malty
+Hefeweizen,Wheat
+American Wheat,Wheat
+Dunkelweizen,Wheat
+Weizenbock,Wheat
+Blonde Ale,Light
+Cream Ale,Light
+Gose,Sour
+Berliner Weisse,Sour

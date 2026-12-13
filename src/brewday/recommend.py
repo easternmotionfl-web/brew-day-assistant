@@ -13,16 +13,10 @@ from datetime import date
 from statistics import mean
 
 from .history import Batch
+from .reference import HopVariety, YeastSpec, load_styles, similar_hops, style_pairings
 
-# Styles worth suggesting next, grouped by family.
-STYLE_CATALOG = {
-    "Hoppy": ["American Pale Ale", "American IPA", "Hazy IPA", "West Coast IPA", "Session IPA", "Double IPA"],
-    "Dark": ["Irish Stout", "American Porter", "Oatmeal Stout", "Brown Ale", "Schwarzbier"],
-    "Lager": ["Czech Pilsner", "German Pils", "Helles", "Vienna Lager", "Mexican Lager"],
-    "Belgian": ["Belgian Blonde", "Saison", "Belgian Dubbel", "Witbier"],
-    "Malty": ["Amber Ale", "ESB", "Scottish Export", "Oktoberfest"],
-    "Wheat": ["Hefeweizen", "American Wheat", "Witbier"],
-}
+# Styles worth suggesting next, grouped by family (warehouse/seeds_reference/styles.csv).
+STYLE_CATALOG = load_styles()
 
 THIN_WORDS = ("thin", "watery", "light body", "lacks body")
 SWEET_WORDS = ("sweet", "cloying", "heavy", "too full")
@@ -65,7 +59,32 @@ def hop_performance(batches: list[Batch], min_batches: int = 2) -> list[tuple[st
     return sorted(ranked, key=lambda x: -x[1])
 
 
-def recommend(batches: list[Batch], today: date | None = None) -> list[Recommendation]:
+def yeast_performance(batches: list[Batch], min_batches: int = 2) -> list[tuple[str, float, int]]:
+    by_yeast = defaultdict(list)
+    for b in _rated(batches):
+        by_yeast[b.yeast].append(b.overall)
+    ranked = [(y, mean(v), len(v)) for y, v in by_yeast.items() if len(v) >= min_batches]
+    return sorted(ranked, key=lambda x: (-x[1], -x[2]))
+
+
+def _pairing_text(style: str, yeasts, hops, batches: list[Batch]) -> str:
+    if not yeasts and not hops:
+        return ""
+    ys, hs = style_pairings(style, yeasts or {}, hops or {}, batches)
+    parts = []
+    if ys:
+        parts.append(" or ".join(ys[:2]) + " yeast")
+    if hs:
+        parts.append(" and ".join(hs[:2]) + " hops")
+    return f" Fits: {', '.join(parts)}." if parts else ""
+
+
+def recommend(
+    batches: list[Batch],
+    today: date | None = None,
+    hop_varieties: dict[str, HopVariety] | None = None,
+    yeasts: dict[str, YeastSpec] | None = None,
+) -> list[Recommendation]:
     today = today or date.today()
     recs: list[Recommendation] = []
     rated = _rated(batches)
@@ -99,22 +118,42 @@ def recommend(batches: list[Batch], today: date | None = None) -> list[Recommend
             recs.append(Recommendation(
                 "new_style", f"Try {_a(untried[0])}",
                 f"Your {fam} beers average {score:.1f}/5 across {_batches(n)}, "
-                f"and you haven't brewed {_a(untried[0])} yet."))
+                f"and you haven't brewed {_a(untried[0])} yet."
+                + _pairing_text(untried[0], yeasts, hop_varieties, batches)))
 
     # 3. Families you've never brewed.
     never = [f for f in STYLE_CATALOG if f not in {b.style_family for b in batches}]
     if never:
         recs.append(Recommendation(
             "stretch", f"Stretch pick: {_a(never[0])} beer ({STYLE_CATALOG[never[0]][0]})",
-            f"You haven't brewed anything in the {never[0]} family yet."))
+            f"You haven't brewed anything in the {never[0]} family yet."
+            + _pairing_text(STYLE_CATALOG[never[0]][0], yeasts, hop_varieties, batches)))
 
-    # 4. Hops that show up in your best beers.
+    # 4. Hops that show up in your best beers, and an untried hop with a similar profile.
     hops = hop_performance(batches)
+    varieties = hop_varieties or {}
     if hops:
         hop, score, n = hops[0]
+        notes = f" ({varieties[hop].aroma_notes})" if hop in varieties else ""
         recs.append(Recommendation(
             "ingredient", f"Build your next hoppy beer around {hop}",
-            f"Batches with {hop} average {score:.1f}/5 over {_batches(n)}, your best of any hop."))
+            f"Batches with {hop}{notes} average {score:.1f}/5 over {_batches(n)}, your best of any hop."))
+        used = {h for b in batches for h in b.hops}
+        similar = similar_hops(hop, varieties, exclude=used)
+        if similar:
+            v, shared = similar[0]
+            recs.append(Recommendation(
+                "ingredient", f"Try {v.name} next to {hop}",
+                f"{v.name} ({v.origin}, {v.aroma_notes}) shares {' and '.join(f.replace('_', ' ') for f in shared)} "
+                f"character with {hop}, and you haven't brewed with it yet."))
+
+    # 4b. Yeast that shows up in your best beers.
+    yeasts = yeast_performance(batches)
+    if len(yeasts) >= 2:
+        yeast, score, n = yeasts[0]
+        recs.append(Recommendation(
+            "ingredient", f"Lean on {yeast}",
+            f"Beers fermented with {yeast} average {score:.1f}/5 over {_batches(n)}, your best of any yeast."))
 
     # 5. Process fixes from tasting feedback.
     thin = [b for b in rated if any(w in b.tasting_notes for w in THIN_WORDS)]
@@ -137,6 +176,24 @@ def recommend(batches: list[Batch], today: date | None = None) -> list[Recommend
             f"{', '.join(b.name for b in harsh)} got harsh/astringent notes. "
             "Keep sparge water under 170°F and mash pH under 5.6."))
 
+    # 5b. Yeast that finished short of its published attenuation range.
+    by_yeast: dict[str, list[Batch]] = defaultdict(list)
+    for b in batches:
+        if b.attenuation_status is not None:
+            by_yeast[b.yeast].append(b)
+    for yeast, used in sorted(by_yeast.items(), key=lambda kv: -len(kv[1])):
+        short = [b for b in used if b.attenuation_status == "below"]
+        if not short:
+            continue
+        spec = short[0].yeast_spec
+        recs.append(Recommendation(
+            "process", f"Help {yeast} finish drier",
+            f"{yeast} finished below its {spec.attenuation_low_pct:.0f}-{spec.attenuation_high_pct:.0f}% "
+            f"attenuation spec on {len(short)} of {_batches(len(used))} "
+            f"(avg {mean(b.attenuation_pct for b in short):.0f}%, mashed at {mean(b.mash_temp_f for b in short):.0f}°F). "
+            f"Pitch a full, fresh pack, keep it in its {spec.temp_low_f:.0f}-{spec.temp_high_f:.0f}°F range, "
+            "and let it warm a few degrees near the end."))
+
     # 6. Efficiency drift: your recipes may be built on the wrong number.
     recent = batches[-5:]
     gap = mean(b.actual_efficiency_pct - b.target_efficiency_pct for b in recent)
@@ -145,7 +202,7 @@ def recommend(batches: list[Batch], today: date | None = None) -> list[Recommend
         actual = mean(b.actual_efficiency_pct for b in recent)
         recs.append(Recommendation(
             "equipment", f"Set your recipe efficiency to about {actual:.0f}%",
-            f"Your last {len(recent)} batches came in {abs(gap):.1f} points {direction} target, "
+            f"Your last {_batches(len(recent))} came in {abs(gap):.1f} points {direction} target, "
             "so your OGs are consistently off. Update the efficiency in your equipment profile."))
 
     return recs

@@ -24,3 +24,31 @@ seeds:
       column_types:
         tasting_id: integer
         batch_id: integer
+
+  - name: yeasts
+    description: >
+      Reference specs per yeast strain from manufacturer data sheets (seeds_reference/, public).
+      `yeast` must match batches.yeast exactly. recommended_styles = published convention;
+      also_try_styles = your own crossover ideas (both semicolon-separated style names).
+    config:
+      column_types:
+        attenuation_low_pct: double
+        attenuation_high_pct: double
+        temp_low_f: double
+        temp_high_f: double
+        alcohol_tolerance_pct: double
+        also_try_styles: varchar
+  - name: hop_varieties
+    description: >
+      Reference specs per hop variety (seeds_reference/, public): typical published alpha-acid
+      range and flavor families (semicolon-separated). `hop` must match batch_hops.hop exactly.
+      recommended_styles = published convention; also_try_styles = your own crossover ideas.
+    config:
+      column_types:
+        alpha_low_pct: double
+        alpha_high_pct: double
+        also_try_styles: varchar
+  - name: styles
+    description: >
+      Canonical beer style names and their family (seeds_reference/, public). The shared vocabulary
+      for batches.style, the recommender's style catalog, and yeast/hop recommended_styles.

@@ -40,6 +40,20 @@ def apparent_attenuation(og: float, fg: float) -> float:
     return (og - fg) / (og - 1.0)
 
 
+def attenuation_status(actual_pct: float | None, low_pct: float | None, high_pct: float | None) -> str | None:
+    """'below', 'within' or 'above' a yeast's published attenuation range (all in %).
+
+    Mirrors the dbt macro attenuation_status. Returns None when either side is unknown.
+    """
+    if actual_pct is None or low_pct is None or high_pct is None:
+        return None
+    if actual_pct < low_pct:
+        return "below"
+    if actual_pct > high_pct:
+        return "above"
+    return "within"
+
+
 def estimate_fg(og: float, attenuation: float) -> float:
     """Predict FG from OG and the yeast's expected attenuation (fraction)."""
     return sg_from_points(gravity_points(og) * (1.0 - attenuation))

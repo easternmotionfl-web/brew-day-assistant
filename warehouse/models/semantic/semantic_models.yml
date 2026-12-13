@@ -21,6 +21,12 @@ semantic_models:
         type: categorical
       - name: yeast
         type: categorical
+      - name: yeast_family
+        type: categorical
+      - name: yeast_lab
+        type: categorical
+      - name: attenuation_status
+        type: categorical
       - name: primary_hop
         type: categorical
       - name: is_in_progress
@@ -40,6 +46,9 @@ semantic_models:
       - name: abv_avg
         agg: average
         expr: actual_abv
+      - name: attenuation_avg
+        agg: average
+        expr: apparent_attenuation_pct
       - name: efficiency_delta_avg
         agg: average
         expr: efficiency_delta_pct
@@ -95,6 +104,12 @@ metrics:
     type: simple
     type_params:
       measure: abv_avg
+
+  - name: avg_attenuation
+    label: Average apparent attenuation (%)
+    type: simple
+    type_params:
+      measure: attenuation_avg
 
   - name: avg_efficiency_delta
     label: Avg efficiency vs. target (points)

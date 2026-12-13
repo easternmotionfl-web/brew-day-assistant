@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: int_style_ingredient_fit
+    description: >
+      Bridge from the reference tables: one row per (style, ingredient) where the yeast's or hop's
+      recommended_styles (fit_type 'traditional') or also_try_styles ('experimental') lists that style.
+    tests:
+      - dbt_utils_free_unique_combo:
+          arguments: {columns: [style, ingredient_type, ingredient]}
+    columns:
+      - name: style
+        tests:
+          - not_null
+          - relationships: {arguments: {to: ref('stg_styles'), field: style}}
+      - name: ingredient_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: [yeast, hop]
+      - name: fit_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: [traditional, experimental]

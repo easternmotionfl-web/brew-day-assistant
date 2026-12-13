@@ -17,6 +17,16 @@ models:
         description: 16 oz pours after keg loss (vars pour_oz, keg_loss_gal). Null until packaged.
       - name: avg_overall
         description: Average overall tasting score (1-5). Null until someone tastes it.
+      - name: attenuation_status
+        description: below / within / above the yeast's published attenuation range. Null if the yeast isn't in the reference table.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [below, within, above]
+      - name: estimated_ibu
+        description: Tinseth IBUs from the logged boil additions at measured OG and fermenter volume.
+      - name: ibu_uses_estimated_alpha
+        description: True if any addition had a blank alpha and used the variety's typical alpha.
 
   - name: fct_tastings
     description: One row per tasting with batch context.
@@ -37,3 +47,39 @@ models:
     columns:
       - name: hop
         tests: [unique, not_null]
+
+  - name: mart_yeast_performance
+    description: Per yeast strain, actual attenuation vs. published spec and average tasting score.
+    columns:
+      - name: yeast
+        tests: [unique, not_null]
+
+  - name: mart_style_pairings
+    description: >
+      Every (style, yeast or hop) pairing that's either matched in the reference data (traditional
+      or your also_try ideas) or that you've actually brewed, with your record in that style and
+      overall. fit_source says where the pairing comes from; suggestion_tier ranks it
+      (1 proven, 2 traditional, 3 explore, 4 skip). Basis for recipe ideas.
+    tests:
+      - dbt_utils_free_unique_combo:
+          arguments: {columns: [style, ingredient_type, ingredient]}
+    columns:
+      - name: style
+        tests: [not_null]
+      - name: fit_source
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [traditional, traditional_and_proven, proven_off_list, experimental]
+      - name: suggestion_tier
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+      - name: ingredient_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: [yeast, hop]

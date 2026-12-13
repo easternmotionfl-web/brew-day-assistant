@@ -11,6 +11,7 @@ from .history import load_history
 from .plan import render_plan
 from .recipe import load_recipe
 from .recommend import favorite_families, recommend
+from .reference import load_hop_varieties, load_yeasts
 
 WAREHOUSE = Path(__file__).resolve().parents[2] / "warehouse"
 DEFAULT_SEEDS = WAREHOUSE / "seeds"
@@ -47,7 +48,7 @@ def cmd_recommend(args: argparse.Namespace) -> None:
     for fam, score, n in favorite_families(batches):
         print(f"  {fam:<10} {score:.1f}/5  ({n} batch{'es' if n != 1 else ''})")
     print("\nRecommendations:")
-    for i, r in enumerate(recommend(batches), 1):
+    for i, r in enumerate(recommend(batches, hop_varieties=load_hop_varieties(), yeasts=load_yeasts()), 1):
         print(f"{i}. [{r.kind}] {r.title}\n   {r.reason}")
 
 

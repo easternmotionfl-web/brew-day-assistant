@@ -21,7 +21,16 @@ select
 
     -- brewhouse
     b.mash_temp_f,
+
+    -- yeast: actual attenuation vs. the strain's published range
     b.yeast,
+    y.lab                                                      as yeast_lab,
+    y.form                                                     as yeast_form,
+    y.yeast_family,
+    y.attenuation_low_pct                                      as yeast_attenuation_low_pct,
+    y.attenuation_high_pct                                     as yeast_attenuation_high_pct,
+    {{ attenuation_status(apparent_attenuation_pct('b.actual_og', 'b.actual_fg'),
+                          'y.attenuation_low_pct', 'y.attenuation_high_pct') }} as attenuation_status,
     g.base_malt,
     g.grain_lbs,
     g.srm,
@@ -35,6 +44,9 @@ select
     h.hop_list,
     h.total_hop_oz,
     h.dry_hop_oz,
+    h.hop_flavors,
+    h.estimated_ibu,
+    h.ibu_uses_estimated_alpha,
 
     -- packaging and cost
     b.batch_size_gal,
@@ -56,4 +68,5 @@ select
 from {{ ref('stg_batches') }} b
 left join {{ ref('int_batch_grain_bill') }} g using (batch_id)
 left join {{ ref('int_batch_hops_summary') }} h using (batch_id)
+left join {{ ref('stg_yeasts') }} y using (yeast)
 left join {{ ref('int_batch_tastings_summary') }} t using (batch_id)

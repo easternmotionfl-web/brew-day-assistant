@@ -21,11 +21,11 @@ data:
 
 build:
 	$(CHECK_DATA)
-	cd warehouse && dbt build --profiles-dir .
+	cd warehouse && dbt build --profiles-dir . --full-refresh   # seeds are tiny; full refresh picks up new seed columns
 
 validate:
 	$(CHECK_DATA)
-	cd warehouse && mf validate-configs
+	cd warehouse && dbt parse --profiles-dir . --quiet && mf validate-configs
 
 demo:
 	brewday plan recipes/citra_pale_ale.toml

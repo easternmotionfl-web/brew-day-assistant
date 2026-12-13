@@ -10,6 +10,17 @@ from pathlib import Path
 from statistics import mean
 
 from . import calcs
+from .reference import REFERENCE_DIR, YeastSpec, load_hop_varieties, load_yeasts
+
+
+@dataclass
+class HopUse:
+    hop: str
+    oz: float
+    alpha_pct: float | None
+    use: str
+    minutes: float
+    alpha_is_estimated: bool = False
 
 
 @dataclass
@@ -28,6 +39,8 @@ class Batch:
     volume_packaged_gal: float | None
     ingredient_cost_usd: float
     hops: list[str] = field(default_factory=list)
+    hop_additions: list[HopUse] = field(default_factory=list)
+    yeast_spec: YeastSpec | None = None
     fermentables: list[tuple[float, float, bool]] = field(default_factory=list)
     scores: list[dict] = field(default_factory=list)
 
@@ -40,6 +53,29 @@ class Batch:
     @property
     def abv(self) -> float:
         return calcs.abv(self.actual_og, self.actual_fg)
+
+    @property
+    def attenuation_pct(self) -> float:
+        """Apparent attenuation in %, rounded to 0.1 like fct_batches.apparent_attenuation_pct."""
+        return round(100 * calcs.apparent_attenuation(self.actual_og, self.actual_fg), 1)
+
+    @property
+    def attenuation_status(self) -> str | None:
+        """below / within / above the yeast's published range (None if the yeast isn't in the reference)."""
+        spec = self.yeast_spec
+        if spec is None:
+            return None
+        return calcs.attenuation_status(
+            self.attenuation_pct, spec.attenuation_low_pct, spec.attenuation_high_pct)
+
+    @property
+    def estimated_ibu(self) -> float | None:
+        """Tinseth IBUs from the logged boil additions at measured OG (same as fct_batches.estimated_ibu)."""
+        boil = [(h.alpha_pct, h.oz, h.minutes) for h in self.hop_additions
+                if h.use == "boil" and h.alpha_pct is not None]
+        if not self.hop_additions:
+            return None
+        return round(calcs.total_ibu(boil, self.volume_into_fermenter_gal, self.actual_og), 1)
 
     @property
     def overall(self) -> float | None:
@@ -60,13 +96,28 @@ def _read(path: Path) -> list[dict]:
         return list(csv.DictReader(fh))
 
 
-def load_history(seed_dir: str | Path) -> list[Batch]:
+def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR) -> list[Batch]:
+    """Load batches from seed CSVs, enriched with the yeast and hop reference specs.
+
+    A blank alpha_pct falls back to the variety's typical alpha (flagged alpha_is_estimated),
+    matching int_batch_hop_additions in the warehouse.
+    """
     seed_dir = Path(seed_dir)
+    yeasts = load_yeasts(reference_dir)
+    varieties = load_hop_varieties(reference_dir)
+
     hops = defaultdict(list)
+    additions = defaultdict(list)
     for row in _read(seed_dir / "batch_hops.csv"):
-        name = row["hop"]
-        if name not in hops[int(row["batch_id"])]:
-            hops[int(row["batch_id"])].append(name)
+        bid, name = int(row["batch_id"]), row["hop"].strip()
+        if name not in hops[bid]:
+            hops[bid].append(name)
+        logged = row["alpha_pct"].strip()
+        variety = varieties.get(name)
+        alpha = float(logged) if logged else (variety.alpha_typical_pct if variety else None)
+        additions[bid].append(HopUse(
+            hop=name, oz=float(row["oz"]), alpha_pct=alpha, use=row["hop_use"].strip(),
+            minutes=float(row["minutes"] or 0), alpha_is_estimated=not logged and alpha is not None))
 
     ferms = defaultdict(list)
     for row in _read(seed_dir / "batch_fermentables.csv"):
@@ -100,6 +151,8 @@ def load_history(seed_dir: str | Path) -> list[Batch]:
             volume_packaged_gal=float(row["volume_packaged_gal"]) if row["volume_packaged_gal"] else None,
             ingredient_cost_usd=float(row["ingredient_cost_usd"]),
             hops=hops[bid],
+            hop_additions=additions[bid],
+            yeast_spec=yeasts.get(row["yeast"].strip()),
             fermentables=ferms[bid],
             scores=scores[bid],
         ))

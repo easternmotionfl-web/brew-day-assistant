@@ -1,4 +1,4 @@
--- Which hops show up in your best-rated beers.
+-- Which hops show up in your best-rated beers, with each variety's reference profile.
 with hop_batches as (
     select distinct h.hop, h.batch_id
     from {{ ref('stg_batch_hops') }} h
@@ -6,6 +6,11 @@ with hop_batches as (
 
 select
     hb.hop,
+    v.origin,
+    v.purpose,
+    v.flavor_families,
+    v.alpha_low_pct,
+    v.alpha_high_pct,
     count(*)                         as batches,
     count(f.avg_overall)             as rated_batches,
     round(avg(f.avg_overall), 2)     as avg_overall,
@@ -13,5 +18,6 @@ select
     arg_max(f.batch_name, f.avg_overall) as best_batch
 from hop_batches hb
 join {{ ref('fct_batches') }} f using (batch_id)
-group by 1
+left join {{ ref('stg_hop_varieties') }} v using (hop)
+group by 1, 2, 3, 4, 5, 6
 order by avg_overall desc nulls last

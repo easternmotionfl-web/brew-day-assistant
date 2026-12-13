@@ -1,0 +1,13 @@
+yeast,lab,product_code,form,yeast_family,attenuation_low_pct,attenuation_high_pct,temp_low_f,temp_high_f,flocculation,alcohol_tolerance_pct,recommended_styles,also_try_styles
+SafAle US-05,Fermentis,US-05,dry,American ale,78,82,64,79,medium,11,American Pale Ale;American IPA;West Coast IPA;Double IPA;Session IPA;American Stout;American Porter;Amber Ale;Blonde Ale;American Wheat,
+SafAle S-04,Fermentis,S-04,dry,British ale,74,82,59,68,high,11,ESB;Best Bitter;English IPA;Brown Ale;English Porter;Irish Stout;Oatmeal Stout;Scottish Export,
+SafLager W-34/70,Fermentis,W-34/70,dry,Lager,80,84,54,59,high,11,Czech Pilsner;German Pils;Helles;Vienna Lager;Mexican Lager;Oktoberfest;Schwarzbier,
+LalBrew Windsor,Lallemand,Windsor,dry,British ale,65,72,59,77,low,12,Best Bitter;ESB;Brown Ale;English Porter;Sweet Stout;Oatmeal Stout;Scottish Export,
+LalBrew Nottingham,Lallemand,Nottingham,dry,British ale,78,84,50,72,high,14,American Pale Ale;American IPA;Amber Ale;Brown Ale;American Porter;American Stout;Imperial Stout;Scottish Export,
+Lallemand Verdant IPA,Lallemand,Verdant IPA,dry,British ale,75,82,64,77,medium,12,Hazy IPA;American Pale Ale;English IPA;Best Bitter;Sweet Stout;Oatmeal Stout,
+Belle Saison,Lallemand,Belle Saison,dry,Saison,86,94,68,95,low,15,Saison;Farmhouse Ale;Gose;Berliner Weisse,
+LalBrew Voss Kveik,Lallemand,Voss,dry,Kveik,76,82,77,104,very high,12,American Pale Ale;American IPA;Hazy IPA;Blonde Ale;Farmhouse Ale;Brown Ale,
+Wyeast 1056 American Ale,Wyeast,1056,liquid,American ale,73,77,60,72,medium,11,American Pale Ale;American IPA;Double IPA;American Stout;Imperial Stout;American Porter;Amber Ale;Blonde Ale;Cream Ale,
+Wyeast 1084 Irish Ale,Wyeast,1084,liquid,British ale,71,75,62,72,medium,12,Irish Stout;Oatmeal Stout;Irish Red Ale;Imperial Stout;American Porter;Scottish Export,
+Wyeast 1968 London ESB,Wyeast,1968,liquid,British ale,67,71,64,72,very high,9,ESB;Best Bitter;Brown Ale;English Porter;Oatmeal Stout;Sweet Stout;English IPA,
+WLP300 Hefeweizen,White Labs,WLP300,liquid,German wheat,72,76,68,72,low,10,Hefeweizen;Dunkelweizen;Weizenbock,
