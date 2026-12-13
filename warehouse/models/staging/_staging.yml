@@ -110,3 +110,16 @@ models:
           - accepted_values:
               arguments:
                 values: [Hoppy, Dark, Lager, Belgian, Malty, Wheat, Light, Sour, Other]
+
+  - name: stg_style_guides
+    description: Published style ranges from every style guide available (BA public; BJCP local only).
+    tests:
+      - dbt_utils_free_unique_combo:
+          arguments: {columns: [source, guide_style_id]}
+    columns:
+      - name: source
+        tests:
+          - accepted_values:
+              arguments:
+                values: [BA, BJCP]
+

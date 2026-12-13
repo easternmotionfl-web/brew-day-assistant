@@ -178,7 +178,27 @@ def after_brew_day(recipe: Recipe) -> list[str]:
     return out
 
 
-def render_plan(recipe: Recipe) -> str:
+def style_guide_line(recipe: Recipe, guides: dict | None = None, links: dict | None = None) -> str | None:
+    """'Style:   BJCP 18B American Pale Ale: all targets in range' or the stats that fall outside.
+
+    Educational only: style guides describe classic examples; brewing outside them is fine.
+    """
+    from .reference import load_style_guides, load_style_links, style_notes, style_summary
+
+    guides = load_style_guides() if guides is None else guides
+    links = load_style_links() if links is None else links
+    values = {"OG": round(recipe.target_og, 3), "FG": round(recipe.target_fg, 3),
+              "ABV": round(recipe.target_abv, 2), "IBU": round(recipe.target_ibu, 1),
+              "SRM": round(recipe.target_srm, 1)}
+    found = style_summary(recipe.style, values, guides, links)
+    if found is None:
+        return None
+    entry, checks = found
+    notes = style_notes(checks)
+    return f"Style:   vs {entry.label}: " + (f"heads-up, {notes}" if notes else "all targets in range")
+
+
+def render_plan(recipe: Recipe, guides: dict | None = None, links: dict | None = None) -> str:
     w = recipe.water()
     e = recipe.equipment
     lines = [
@@ -191,6 +211,9 @@ def render_plan(recipe: Recipe) -> str:
     ]
     if "mash_volume_gal" in w:
         lines.append(f"Kettle:  mash fills {w['mash_volume_gal']} of {w['kettle_capacity_gal']} gal")
+    style_line = style_guide_line(recipe, guides, links)
+    if style_line:
+        lines.append(style_line)
     lines.append("")
     phase = None
     for s in build_plan(recipe):

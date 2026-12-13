@@ -11,10 +11,12 @@ These files are public and shared by the sample and private datasets. They feed:
 from __future__ import annotations
 
 import csv
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
-REFERENCE_DIR = Path(__file__).resolve().parents[2] / "warehouse" / "seeds_reference"
+WAREHOUSE_DIR = Path(__file__).resolve().parents[2] / "warehouse"
+REFERENCE_DIR = WAREHOUSE_DIR / "seeds_reference"
 
 # Same values as the dbt vars proven_min_score / skip_below_score (warehouse/dbt_project.yml).
 PROVEN_MIN_SCORE = 4.0
@@ -209,3 +211,121 @@ def style_pairings(style: str, yeasts: dict[str, YeastSpec], hops: dict[str, Hop
     ranked = [p for p in pairings_for_style(style, yeasts, hops, batches) if p.tier < 4]
     return ([p.ingredient for p in ranked if p.ingredient_type == "yeast"],
             [p.ingredient for p in ranked if p.ingredient_type == "hop"])
+
+
+# ---------------------------------------------------------------------------
+# Style guides (educational reference ranges, not a judging tool)
+# ---------------------------------------------------------------------------
+
+STATS = ("OG", "FG", "ABV", "IBU", "SRM")
+SOURCE_PRIORITY = {"BJCP": 1, "BA": 2}
+BA_YEAR = 2026
+BJCP_YEAR = 2021
+CREDITS = {
+    "BA": (f"Based on Brewers Association {BA_YEAR} Beer Style Guidelines with changes. "
+           "Used with permission of Brewers Association."),
+    "BJCP": (f"BJCP {BJCP_YEAR} Beer Style Guidelines, Copyright {BJCP_YEAR}, Beer Judge Certification "
+             "Program, Inc., kept locally for personal educational use. The most current guidelines are at "
+             "www.bjcp.org."),
+}
+
+
+def default_bjcp_dir() -> Path:
+    """Local BJCP data (git-ignored) if you've fetched it, else the header-only stand-in.
+
+    BREWDAY_BJCP_SEEDS overrides, like the dbt seed path of the same name.
+    """
+    env = os.environ.get("BREWDAY_BJCP_SEEDS")
+    if env:
+        return WAREHOUSE_DIR / env
+    local = WAREHOUSE_DIR / "seeds_bjcp"
+    return local if (local / "style_guide_bjcp.csv").exists() else WAREHOUSE_DIR / "seeds_bjcp_empty"
+
+
+@dataclass(frozen=True)
+class StyleGuideEntry:
+    source: str  # "BA" | "BJCP"
+    guide_style_id: str
+    guide_style: str
+    ranges: dict  # stat -> (low | None, high | None)
+    tags: tuple[str, ...] = ()
+    url: str = ""
+
+    @property
+    def label(self) -> str:
+        code = self.guide_style_id.split(":")[0] + " " if self.source == "BJCP" else ""
+        return f"{self.source} {code}{self.guide_style}"
+
+
+def _num(v: str | None) -> float | None:
+    v = (v or "").strip()
+    return float(v) if v else None
+
+
+def _entry(source: str, guide_id: str, r: dict) -> StyleGuideEntry:
+    return StyleGuideEntry(
+        source=source, guide_style_id=guide_id, guide_style=r["guide_style"].strip(),
+        ranges={st: (_num(r[f"{st.lower()}_low"]), _num(r[f"{st.lower()}_high"])) for st in STATS},
+        tags=_split(r.get("tags")), url=r.get("url", "") or "")
+
+
+def load_style_guides(reference_dir: str | Path = REFERENCE_DIR,
+                      bjcp_dir: str | Path | None = None) -> dict[tuple[str, str], StyleGuideEntry]:
+    """(source, guide_style_id) -> entry, for BA (public) and BJCP (local, if present)."""
+    guides = {}
+    for r in _rows(Path(reference_dir) / "style_guide_ba.csv"):
+        guides[("BA", r["guide_style"].strip())] = _entry("BA", r["guide_style"].strip(), r)
+    for r in _rows(Path(bjcp_dir or default_bjcp_dir()) / "style_guide_bjcp.csv"):
+        guides[("BJCP", r["guide_style_id"].strip())] = _entry("BJCP", r["guide_style_id"].strip(), r)
+    return guides
+
+
+def load_style_links(reference_dir: str | Path = REFERENCE_DIR) -> dict[str, dict[str, str]]:
+    """Our style name -> {"BA": guide style, "BJCP": style id} from styles.csv (blank links left out)."""
+    links = {}
+    for r in _rows(Path(reference_dir) / "styles.csv"):
+        links[r["style"].strip()] = {k: v for k, v in (("BA", (r.get("ba_style") or "").strip()),
+                                                       ("BJCP", (r.get("bjcp_style_id") or "").strip())) if v}
+    return links
+
+
+def guides_for_style(style: str, guides: dict, links: dict) -> list[StyleGuideEntry]:
+    """The style's guide entries, BJCP first (same order as int_style_guide_targets.source_priority)."""
+    found = [guides[(src, gid)] for src, gid in links.get(style, {}).items() if (src, gid) in guides]
+    return sorted(found, key=lambda e: SOURCE_PRIORITY[e.source])
+
+
+@dataclass(frozen=True)
+class StatCheck:
+    stat: str
+    actual: float | None
+    low: float | None
+    high: float | None
+    status: str | None
+
+    @property
+    def range_text(self) -> str:
+        from .calcs import format_range
+        return format_range(self.stat, self.low, self.high)
+
+
+def compare_to_guide(entry: StyleGuideEntry, values: dict) -> list[StatCheck]:
+    """values: stat -> measured/target value. Same rules as int_batch_style_checks."""
+    from .calcs import range_status
+    return [StatCheck(st, values.get(st), *entry.ranges[st],
+                      range_status(values.get(st), *entry.ranges[st])) for st in STATS]
+
+
+def style_notes(checks: list[StatCheck]) -> str | None:
+    """'IBU above 35-60; SRM below 40+' (same text as int_batch_style_summary.notes)."""
+    out = [f"{c.stat} {c.status} {c.range_text}" for c in checks if c.status in ("below", "above")]
+    return "; ".join(out) or None
+
+
+def style_summary(style: str, values: dict, guides: dict, links: dict):
+    """(entry, checks) for the preferred guide that can check anything, or None. Mirrors int_batch_style_summary."""
+    for entry in guides_for_style(style, guides, links):
+        checks = compare_to_guide(entry, values)
+        if any(c.status for c in checks):
+            return entry, checks
+    return None

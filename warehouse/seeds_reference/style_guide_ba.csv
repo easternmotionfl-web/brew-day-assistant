@@ -1,0 +1,169 @@
+guide_style,og_low,og_high,fg_low,fg_high,abv_low,abv_high,ibu_low,ibu_high,srm_low,srm_high
+Ordinary Bitter,1.033,1.038,1.006,1.012,3.00,4.20,20,35,5,12
+Special Bitter or Best Bitter,1.038,1.045,1.006,1.012,4.20,4.80,28,40,6,14
+Extra Special Bitter,1.046,1.06,1.01,1.016,4.80,5.80,30,45,8,17
+English-Style Summer Ale,1.036,1.05,1.006,1.012,3.70,5.10,20,30,3,6
+Classic English-Style Pale Ale,1.04,1.056,1.008,1.016,4.40,5.30,20,40,5,12
+British-Style India Pale Ale,1.046,1.064,1.012,1.018,4.50,7.10,35,63,6,14
+Strong Ale,1.06,1.125,1.014,1.04,7.00,11.30,30,60,8,21
+Old Ale,1.058,1.088,1.014,1.03,6.30,9.10,30,60,12,30
+English-Style Pale Mild Ale,1.03,1.036,1.004,1.008,3.40,4.40,10,20,6,9
+English-Style Dark Mild Ale,1.03,1.036,1.004,1.008,3.40,4.40,10,24,17,34
+English-Style Brown Ale,1.04,1.05,1.008,1.014,4.20,6.00,12,25,12,45
+Brown Porter,1.04,1.05,1.006,1.014,4.40,6.00,20,30,20,35
+Robust Porter,1.045,1.06,1.008,1.016,5.10,6.60,25,40,30,
+Sweet Stout or Cream Stout,1.045,1.056,1.012,1.02,3.20,6.30,15,25,40,
+Oatmeal Stout,1.038,1.056,1.008,1.02,3.80,6.10,20,40,20,
+British-Style Imperial Stout,1.08,1.1,1.02,1.03,7.00,12.00,45,65,20,35
+British-Style Barley Wine Ale,1.085,1.12,1.024,1.028,8.50,12.20,40,65,11,36
+Irish-Style Red Ale,1.04,1.048,1.01,1.014,4.00,4.80,20,28,11,18
+Classic Irish-Style Dry Stout,1.038,1.048,1.008,1.012,4.10,5.30,30,40,40,
+Export-Style Stout,1.052,1.072,1.008,1.02,5.60,8.00,30,60,40,
+Golden or Blonde Ale,1.045,1.054,1.008,1.016,4.10,5.10,15,25,3,7
+Session India Pale Ale,1.008,1.052,1.005,1.014,0.50,5.00,20,55,3,12
+American-Style Amber/Red Ale,1.048,1.058,1.01,1.018,4.40,6.10,25,45,8,18
+American-Style Pale Ale,1.044,1.05,1.008,1.014,4.40,5.40,30,50,4,7
+Juicy or Hazy Pale Ale,1.044,1.05,1.008,1.014,4.40,5.40,5,30,3,7
+American-Style Strong Pale Ale,1.05,1.058,1.006,1.01,5.60,6.40,40,50,3,8
+Juicy or Hazy Strong Pale Ale,1.05,1.058,1.010,1.018,5.60,6.40,15,40,3,8
+American-Style India Pale Ale,1.06,1.07,1.01,1.016,6.30,7.50,50,70,4,12
+Juicy or Hazy India Pale Ale,1.06,1.07,1.012,1.020,6.30,7.50,20,50,3,7
+American-Belgo-Style Ale,,,,,,,,,,
+American-Style Brown Ale,1.04,1.06,1.01,1.018,4.20,6.30,30,45,15,26
+American-Style Black Ale,1.056,1.075,1.012,1.018,6.30,7.60,40,70,35,
+American-Style Stout,1.05,1.075,1.01,1.022,5.70,8.00,35,60,40,
+American-Style Imperial Porter,1.08,1.1,1.02,1.03,7.00,12.00,35,50,40,
+American-Style Imperial Stout,1.08,1.1,1.02,1.03,7.00,12.00,50,80,40,
+Double Hoppy Red Ale,1.058,1.08,1.015,1.024,6.10,7.90,45,80,10,17
+Imperial Red Ale,1.08,1.1,1.02,1.028,8.00,10.60,55,85,10,17
+American-Style Imperial or Double India Pale Ale,1.067,1.087,1.009,1.016,7.60,10.60,65,100,2,7
+Juicy or Hazy Imperial or Double India Pale Ale,1.067,1.087,1.014,1.024,7.60,10.60,30,80,2,7
+American-Style Barley Wine Ale,1.09,1.12,1.024,1.028,8.50,12.20,60,100,11,18
+American-Style Wheat Wine Ale,1.088,1.12,1.024,1.032,8.50,12.20,45,85,5,
+Smoke Porter,,,,,,,,,,
+American-Style Sour Ale,,,,,,,,,,
+American-Style Fruited Sour Ale,,,,,,,,,,
+Kentucky Common Beer,1.04,1.055,1.01,1.018,4.00,5.50,15,30,11,20
+American-Style Fruit Beer,1.03,1.11,1.006,1.03,2.50,12.00,5,70,5,50
+West Coast-Style India Pale Ale,1.055,1.07,1.005,1.012,6.3,7.5,50,75,2,6
+German-Style Koelsch,1.042,1.048,1.006,1.01,4.80,5.30,22,30,3,6
+German-Style Altbier,1.044,1.052,1.008,1.014,4.60,5.60,25,52,11,19
+Berliner-Style Weisse,1.028,1.044,1.004,1.006,2.80,5.00,3,6,2,4
+Leipzig-Style Gose,1.036,1.056,1.008,1.012,4.40,5.40,5,15,2,7
+Contemporary-Style Gose,1.036,1.056,1.008,1.012,4.40,5.40,5,30,3,9
+South German-Style Hefeweizen,1.047,1.056,1.008,1.016,4.90,5.60,10,15,3,9
+South German-Style Kristal Weizen,1.047,1.056,1.008,1.016,4.90,5.60,10,15,3,9
+German-Style Leichtes Weizen,1.028,1.044,1.004,1.008,2.50,3.50,10,15,3.5,15
+South German-Style Bernsteinfarbenes Weizen,1.048,1.056,1.008,1.016,4.80,5.40,10,15,9,13
+South German-Style Dunkel Weizen,1.048,1.056,1.008,1.016,4.80,5.40,10,15,10,25
+South German-Style Weizenbock,1.066,1.08,1.016,1.028,7.00,9.50,15,35,4.5,30
+German-Style Rye Ale,1.047,1.056,1.008,1.016,4.90,5.60,10,15,4,25
+Bamberg-Style Weiss Rauchbier,1.047,1.056,1.008,1.016,4.90,5.60,10,15,4,18
+Belgian-Style Table Beer,1.008,1.023,1.002,1.008,0.50,2.00,5,15,5,50
+Belgian-Style Session Ale,1.018,1.04,1.002,1.01,2.10,5.00,5,35,,
+Belgian-Style Speciale Belge,1.04,1.054,1.008,1.014,5.00,6.20,20,30,4,12
+Belgian-Style Blonde Ale,1.054,1.068,1.01,1.014,6.30,7.90,15,40,2,7
+Belgian-Style Strong Blonde Ale,1.064,1.096,1.008,1.018,7.10,11.20,20,50,2,7
+Belgian-Style Strong Dark Ale,1.064,1.096,1.012,1.018,7.10,11.20,20,50,8,40
+Belgian-Style Dubbel,1.06,1.075,1.012,1.016,6.30,7.60,20,40,16,36
+Belgian-Style Tripel,1.063,1.092,1.008,1.014,7.10,10.10,20,50,4,9
+Belgian-Style Quadrupel,1.092,1.12,1.014,1.02,10.00,14.20,25,50,16,36
+Belgian-Style Witbier,1.038,1.05,1.008,1.014,4.00,5.50,10,17,2,4
+Classic French & Belgian-Style Saison,1.040,1.060,1.004,1.008,4.50,6.50,20,38,2,15
+Specialty Saison,1.04,1.08,1.005,1.014,5.00,9.30,20,40,3,20
+French-Style Bière de Garde,1.060,1.080,1.010,1.016,4.40,8.00,20,30,4,16
+Belgian-Style Flanders Oud Bruin or Oud Red Ale,1.044,1.056,1.008,1.016,4.80,6.60,5,18,12,25
+Belgian-Style Lambic,1.044,1.065,1,1.01,5.00,7.60,11,23,6,13
+Traditional Belgian-Style Gueuze,1.044,1.065,1,1.01,5.00,8.00,11,23,6,13
+Contemporary Belgian-Style Spontaneous Fermented Ale,1.044,1.072,1.004,1.016,5.00,8.90,11,23,6,40
+Other Belgian-Style Ale,,,,,,,,,,
+Belgian-Style Fruit Beer,1.03,1.11,1.006,1.03,2.50,12.00,5,30,5,50
+Grodziskie,1.031,1.034,1.009,1.012,2.50,3.30,20,30,3,6
+Adambier,1.07,1.09,1.01,1.02,9.00,11.00,30,50,15,35
+"Dutch-Style Kuit, Kuyt or Koyt",1.05,1.08,1.006,1.015,4.70,7.90,25,35,5,12.5
+International-Style Pale Ale,1.04,1.06,1.006,1.014,4.40,6.60,20,42,5,12
+Classic Australian-Style Pale Ale,1.04,1.052,1.004,1.01,4.00,6.00,15,35,3,10
+Australian-Style Pale Ale,1.04,1.052,1.006,1.01,4.00,6.00,15,40,3,9
+New Zealand-Style Pale Ale,1.04,1.052,1.006,1.01,4.00,6.00,15,40,3,9
+New Zealand-Style India Pale Ale,1.06,1.07,1.01,1.016,6.30,7.50,50,70,3,8
+Finnish-Style Sahti,1.06,1.09,1.016,1.04,7.00,8.50,3,16,4,12
+Swedish-Style Gotlandsdricke,1.04,1.05,1.01,1.014,5.50,6.50,15,25,4,12
+Breslau-Style Schoeps,1.067,1.072,1.016,1.024,6.00,7.00,20,30,2,40
+Scottish-Style Light Ale,1.03,1.035,1.006,1.01,2.80,3.50,9,20,6,15
+Scottish-Style Heavy Ale,1.035,1.04,1.01,1.014,3.50,4.10,12,20,8,30
+Scottish-Style Export Ale,1.04,1.05,1.01,1.018,4.10,6.00,15,25,9,19
+Scotch Ale or Wee Heavy,1.072,1.085,1.016,1.028,6.60,8.50,25,35,15,30
+Czech-Style Pale Lager,1.044,1.052,1.009,1.014,4.60,5.10,22,40,4,7
+Vienna-Style Lager,1.046,1.056,1.008,1.018,4.80,5.40,20,26,6,18
+Baltic-Style Porter,1.072,1.092,1.016,1.022,7.60,9.30,35,40,30,
+Czech-Style Amber Lager,1.044,1.06,1.009,1.017,4.40,5.80,20,35,10,17
+Czech-Style Dark Lager,1.044,1.06,1.009,1.015,4.40,5.80,18,35,35,
+Italian-Style Pilsener,1.044,1.052,1.006,1.013,4.5,5.3,25,50,3,4
+American-Style Lager,1.04,1.048,1.006,1.012,4.10,5.10,5,15,2,4
+Contemporary American-Style Lager,1.04,1.048,1.006,1.012,4.10,5.10,5,16,2,4
+American-Style Light Lager,1.024,1.04,0.992,1.008,3.50,4.40,4,10,1.5,4
+Contemporary American-Style Light Lager,1.024,1.04,0.992,1.008,3.50,4.40,5,20,1.5,12
+American-Style Pilsener,1.045,1.06,1.012,1.018,4.90,6.00,25,40,3,6
+Contemporary American-Style Pilsener,1.045,1.053,1.01,1.018,4.90,6.00,25,50,3,6
+American-Style India Pale Lager,1.05,1.065,1.006,1.016,5.60,7.90,50,70,2.5,6
+American-Style Malt Liquor,1.05,1.06,1.004,1.01,6.30,7.60,12,23,2,6
+American-Style Amber Lager,1.042,1.056,1.01,1.018,4.80,5.40,18,30,6,14
+American-Style Maerzen/Oktoberfest,1.05,1.06,1.012,1.02,5.10,6.00,20,30,4,15
+American-Style Dark Lager,1.04,1.05,1.008,1.012,4.10,5.60,14,24,14,40
+Mexican-Style Light Lager,1.026,1.044,1.003,1.01,3.20,4.20,8,17,2,3
+Mexican-Style Pale Lager,1.045,1.05,1.008,1.012,4.50,5.00,15,22,3,5
+Mexican-Style Amber Lager,1.045,1.052,1.01,1.012,4.00,5.50,12,25,7,15
+Mexican-Style Dark Lager,1.048,1.053,1.009,1.012,4.50,5.80,12,28,16,30
+West Coast-Style Pilsener,1.05,1.057,1.005,1.012,5.00,6.00,30,50,2.5,6.5
+International Light Lager,1.038,1.046,1.006,1.01,4.10,5.10,9,18,2,5
+International-Style Pilsener,1.04,1.052,1.008,1.014,4.60,5.30,15,40,3,6
+Rice Lager,1.040,1.052,1.004,1.008,4.0,6.0,15,30,2,6
+German-Style Leichtbier,1.026,1.034,1.006,1.01,2.50,3.70,16,24,2,4
+German-Style Pilsener,1.044,1.052,1.006,1.012,4.60,5.30,25,50,3,4
+Munich-Style Helles,1.044,1.048,1.008,1.012,4.80,5.60,15,25,2.5,5
+Dortmunder/European-Style Export,1.05,1.057,1.01,1.014,5.10,6.10,23,30,3,6
+Franconian-Style Rotbier,1.046,1.056,1.012,1.018,4.80,5.40,22,28,6,18
+German-Style Maerzen,1.052,1.057,1.012,1.02,5.10,6.00,18,25,4,15
+German-Style Oktoberfest/Festbier,1.054,1.057,1.01,1.014,5.10,6.10,23,29,3,8
+Munich-Style Dunkel,1.048,1.056,1.014,1.018,4.80,5.30,16,25,15,25
+European-Style Dark Lager,1.048,1.056,1.014,1.018,4.80,5.30,20,35,15,40
+German-Style Schwarzbier,1.044,1.052,1.01,1.015,3.80,4.90,22,30,25,40
+Bamberg-Style Helles Rauchbier,1.044,1.05,1.008,1.012,4.80,5.60,18,25,4,5.5
+Bamberg-Style Maerzen Rauchbier,1.05,1.06,1.012,1.02,5.10,6.00,18,25,4,15
+Bamberg-Style Bock Rauchbier,1.066,1.074,1.018,1.024,6.30,7.60,20,30,20,30
+German-Style Heller Bock/Maibock,1.066,1.074,1.012,1.02,6.30,8.10,20,38,4,9
+Traditional German-Style Bock,1.066,1.074,1.018,1.024,6.30,7.60,20,30,20,30
+German-Style Doppelbock,1.074,1.08,1.014,1.02,6.60,7.90,17,27,12,30
+German-Style Eisbock,1.074,1.116,,,8.60,14.30,26,33,15,50
+Belgian-Style Fruit Lambic,1.036,1.072,1.008,1.016,,,10,15,,
+Session Beer,1.008,1.04,1.004,1.01,0.50,5.00,10,35,2,
+American-Style Cream Ale,1.044,1.052,1.004,1.01,4.30,5.70,10,22,2,5
+California Common Beer,1.045,1.056,1.01,1.018,4.60,5.70,35,45,8,15
+American-Style Wheat Beer,1.036,1.056,1.004,1.016,3.50,5.60,10,35,2,22
+Kellerbier or Zwickelbier,,,,,,,,,,
+Fruit Wheat Beer,1.03,1.11,1.006,1.03,2.50,12.00,10,35,2,10
+Field Beer,,,,,,,,,,
+Pumpkin Spice Beer,1.03,1.11,1.006,1.03,2.50,12.00,5,35,5,50
+Pumpkin/Squash Beer,1.03,1.11,1.006,1.03,2.50,12.00,5,35,5,50
+Chocolate or Cocoa Beer,,,,,,,,,,
+Coffee Beer,,,,,,,,,,
+Chili Pepper Beer,,,,,,,,,,
+Herb and Spice Beer,,,,,,,,,,
+Specialty Beer,,,,,,,,,,
+Specialty Honey Beer,1.03,1.11,1.006,1.03,2.50,12.00,1,100,1,100
+Rye Beer,,,,,,,,,,
+Brett Beer,,,,,,,,,,
+Mixed-Culture Brett Beer,,,,,,,,,,
+Ginjo Beer or Sake-Yeast Beer,1.04,1.09,1.008,1.02,4.30,10.20,12,35,4,20
+Fresh Hop Beer,,,,,,,,,,
+Wood- and Barrel-Aged Sour Beer,,,,,,,,,,
+Aged Beer,,,,,,,,,,
+Experimental Beer,,,,,,,,,,
+Experimental India Pale Ale,1.06,1.1,0.994,1.02,6.30,10.60,30,100,3,40
+Historical Beer,,,,,,,,,,
+Wild Beer,,,,,,,,,,
+Smoke Beer,,,,,,,,,,
+Other Strong Ale or Lager,,,,,,,,,,
+Gluten-Free Beer,,,,,,,,,,
+Non-Alcohol Malt Beverage,,,,,,,,,,
+Dessert or Pastry Beer,1.08,1.120,1.02,1.060,,,20,65,13,40

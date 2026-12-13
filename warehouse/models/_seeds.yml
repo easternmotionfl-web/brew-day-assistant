@@ -52,3 +52,45 @@ seeds:
     description: >
       Canonical beer style names and their family (seeds_reference/, public). The shared vocabulary
       for batches.style, the recommender's style catalog, and yeast/hop recommended_styles.
+  - name: style_guide_ba
+    description: >
+      Vital-statistics ranges per style from the {{ var('ba_guide_year') }} Brewers Association Beer Style
+      Guidelines (seeds_reference/, public). Based on Brewers Association 2026 Beer Style Guidelines with
+      changes (numeric ranges only). Used with permission of Brewers Association. Blank ranges = "varies with
+      base style"; a blank high with a low (e.g. SRM 40+) is open-ended.
+    config:
+      column_types:
+        og_low: double
+        og_high: double
+        fg_low: double
+        fg_high: double
+        abv_low: double
+        abv_high: double
+        ibu_low: double
+        ibu_high: double
+        srm_low: double
+        srm_high: double
+  - name: style_guide_bjcp
+    description: >
+      BJCP 2021 Beer Style Guidelines vital statistics and style tags, fetched locally for personal educational
+      use into seeds_bjcp/ (git-ignored). The public repo ships a header-only stand-in (seeds_bjcp_empty/).
+      Copyright 2021, Beer Judge Certification Program, Inc. Current guidelines: www.bjcp.org.
+    config:
+      column_types:
+        guide_style_id: varchar
+        bjcp_code: varchar
+        guide_style: varchar
+        category: varchar
+        og_low: double
+        og_high: double
+        fg_low: double
+        fg_high: double
+        abv_low: double
+        abv_high: double
+        ibu_low: double
+        ibu_high: double
+        srm_low: double
+        srm_high: double
+        tags: varchar
+        url: varchar
+

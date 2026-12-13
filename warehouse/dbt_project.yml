@@ -9,7 +9,8 @@ profile: brewday
 model-paths: ["models"]
 # seeds_reference = public yeast and hop specs (always loaded)
 # seeds = public sample batches; seeds_private = your real batches (git-ignored)
-seed-paths: ["seeds_reference", "{{ env_var('BREWDAY_SEEDS', 'seeds') }}"]
+# seeds_bjcp = BJCP style data kept on your machine (git-ignored); seeds_bjcp_empty = header-only stand-in
+seed-paths: ["seeds_reference", "{{ env_var('BREWDAY_SEEDS', 'seeds') }}", "{{ env_var('BREWDAY_BJCP_SEEDS', 'seeds_bjcp_empty') }}"]
 macro-paths: ["macros"]
 test-paths: ["tests"]
 target-path: "target"
@@ -19,7 +20,9 @@ vars:
   pour_oz: 16          # one pint
   keg_loss_gal: 0.25   # dip tube + first foamy pours
   proven_min_score: 4.0   # a pairing you've brewed in a style counts as proven at this avg score
-  skip_below_score: 3.5   # off-list pairings that scored below this drop out of suggestions
+  skip_below_score: 3.5
+  ba_guide_year: 2026      # Brewers Association Beer Style Guidelines edition in seeds_reference/style_guide_ba.csv
+  bjcp_guide_year: 2021    # BJCP Beer Style Guidelines edition (local only)   # off-list pairings that scored below this drop out of suggestions
 
 models:
   brewday:

@@ -13,3 +13,5 @@ warehouse/.user.yml
 
 # Real brewing data stays local; the public repo ships synthetic sample data
 warehouse/seeds_private/
+# BJCP style data: fetched locally for personal educational use, not redistributed
+warehouse/seeds_bjcp/

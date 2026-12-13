@@ -50,3 +50,26 @@
         else 3
     end
 {%- endmacro %}
+
+{% macro range_status(actual, low, high) -%}
+    {#- Mirrors calcs.range_status: below / within / above a published range. A blank high is open-ended
+        (e.g. SRM 40+); null when the value or the whole range is unknown. -#}
+    case
+        when {{ actual }} is null or ({{ low }} is null and {{ high }} is null) then null
+        when {{ low }} is not null and {{ actual }} < {{ low }} then 'below'
+        when {{ high }} is not null and {{ actual }} > {{ high }} then 'above'
+        else 'within'
+    end
+{%- endmacro %}
+
+{% macro fmt_range(stat, low, high) -%}
+    {#- "35-60", "1.050-1.075", "40+": same text as calcs.format_range -#}
+    case
+        when {{ stat }} in ('OG', 'FG') then
+            coalesce(printf('%.3f', {{ low }}), '') ||
+            case when {{ high }} is null then '+' else '-' || printf('%.3f', {{ high }}) end
+        else
+            coalesce(regexp_replace(printf('%.1f', {{ low }}), '\.0$', ''), '') ||
+            case when {{ high }} is null then '+' else '-' || regexp_replace(printf('%.1f', {{ high }}), '\.0$', '') end
+    end
+{%- endmacro %}

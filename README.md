@@ -31,14 +31,14 @@ flowchart LR
 | `equipment/*.toml` | Reusable equipment profiles: volumes, losses, heat-up times, chiller type, pump, hop basket |
 | `src/brewday/reference.py` | Yeast and hop reference specs: attenuation and temperature ranges per strain, alpha range and flavor families per hop variety |
 | `src/brewday/recommend.py` | Rebrew picks, new styles in your best-rated family, best-performing hops plus an untried hop with a similar flavor profile, yeast that finished short of spec, process fixes mined from tasting notes, efficiency drift |
-| `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 56 data tests, semantic models + 12 metrics |
+| `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 63 data tests, semantic models + 12 metrics |
 
 ## Quick start
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev,warehouse]"
-make test             # 58 pytest tests
+make test             # 74 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
@@ -54,6 +54,7 @@ Citra Pale Ale (American Pale Ale) on Clawhammer 10.5 gal BIAB (120V)
 Targets: OG 1.055 | FG 1.012 | ABV 5.6% | IBU 32 | SRM 7.7
 Water:   8.03 gal total (8.03 mash, no sparge) -> 6.85 pre-boil -> 5.5 into fermenter
 Kettle:  mash fills 8.96 of 10.5 gal
+Style:   vs BA American-Style Pale Ale: heads-up, OG above 1.044-1.050; ABV above 4.4-5.4; SRM above 4-7
 
 == Prep ==
  0:00    Fill 8.03 gal and heat to 158°F strike [60 min]
@@ -71,6 +72,22 @@ Kettle:  mash fills 8.96 of 10.5 gal
  4:15    Chill to 64°F [20 min]
           Cooling water on, then pump wort through the chiller straight into the fermenter. Throttle the wort valve to hit temp on the way out. 72°F water only gets you to ~76°F: finish by recirculating ice water through the chiller, or let the fermenter drop to 64°F in your fermentation chamber before pitching.
 ```
+
+### Style guides
+
+```
+$ brewday style "American Stout"
+BA American-Style Stout
+  OG   1.050-1.075
+  FG   1.010-1.022
+  ABV  5.7-8%
+  IBU  35-60
+  SRM  40+
+
+Based on Brewers Association 2026 Beer Style Guidelines with changes. Used with permission of Brewers Association.
+```
+
+`brewday about` prints the version and the credits for whichever style data is loaded.
 
 ### Keg metrics
 
@@ -117,6 +134,34 @@ Lager                            82.9                 4.25
 ```
 
 Metrics: `batches_brewed`, `pints_poured`, `avg_abv`, `avg_attenuation`, `avg_efficiency_delta`, `avg_overall_score`, `cost_per_pint` (ratio, packaged batches only), `brew_again_rate` (ratio), and supporting totals.
+
+## Style guides (educational)
+
+Style guidelines describe classic examples of each style. Here they're a learning aid: they show where a recipe or a finished beer sits relative to the style, they're never pass/fail, and brewing outside them is fine.
+
+| Source | Where | In Git? | What's used |
+|---|---|---|---|
+| **Brewers Association** 2026 Beer Style Guidelines | `warehouse/seeds_reference/style_guide_ba.csv` | Yes | OG, FG, ABV (by volume), IBU and SRM ranges for 168 styles |
+| **BJCP** 2021 Beer Style Guidelines | `warehouse/seeds_bjcp/style_guide_bjcp.csv` | **No** (git-ignored) | Same five ranges plus BJCP style tags (roasty, hoppy, malty, dark-color …) for 123 styles |
+
+Only names, numbers and tags are stored, none of the guidelines' descriptive text. `styles.csv` links each of our styles to its BA entry (`ba_style`) and BJCP entry (`bjcp_style_id`).
+
+**Licensing.** The Brewers Association allows free use of its guidelines with credit, which the CLI prints (`brewday about`, and under `brewday plan` and `brewday style`). The BJCP guidelines are copyrighted and need BJCP's permission to republish, so this repo ships only a header-only stand-in (`warehouse/seeds_bjcp_empty/`), and everything runs without BJCP data. To use BJCP data on your own machine for personal, educational use:
+
+```bash
+python scripts/fetch_style_guides.py --bjcp   # numbers, names and tags only, into the git-ignored folder
+make build                                    # picks up warehouse/seeds_bjcp/ automatically
+```
+
+`scripts/fetch_style_guides.py --ba` refreshes the BA file when a new edition comes out (then bump `ba_guide_year` in `dbt_project.yml` and `BA_YEAR` in `reference.py`).
+
+What it adds:
+
+- **Batch vs. style:** `fct_batches` gets `style_guide_source` (BJCP when you have it, else BA), `style_stats_in_range` out of `style_stats_checked`, and `style_guide_notes` such as `IBU above 35-60`. `mart_style_guide_comparison` has every batch against every guide you have, stat by stat.
+- **Recipe vs. style:** `brewday plan` adds a `Style:` line comparing the recipe's targets with the style's ranges.
+- **Taste profile by attribute (needs BJCP tags):** `mart_style_attribute_preferences` averages your scores by style tag. `recommend` suggests an unbrewed style that shares the tags of your best-scoring beers, e.g. *"Try an American Stout. It's roasty and dark-color, like your best-scoring beers."*
+
+The same rules run in Python (`calcs.range_status`, `reference.style_summary`) and in dbt (`range_status` and `fmt_range` macros), and the tests check they produce identical notes. A missing upper bound is open-ended (BA's `SRM 40+`), and specialty categories whose ranges "vary with base style" are left blank and skipped.
 
 ## Equipment profiles
 
@@ -205,6 +250,7 @@ cd warehouse && mf query --metrics avg_overall_score,cost_per_pint --group-by ba
 - [ ] Import from BeerXML / Brewfather / BeerSmith exports
 - [ ] LLM layer: turn the rules-based findings + semantic-layer metrics into a full recipe suggestion
 - [ ] Water chemistry (mash pH, salt additions)
+- [ ] Ask BJCP for permission to publish their style data (then commit it and add the "used with permission" credit)
 - [ ] Fermentation tracking from a Tilt/iSpindel hydrometer
 
 ## License

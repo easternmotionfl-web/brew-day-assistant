@@ -1,42 +1,42 @@
-style,style_family
-American Pale Ale,Hoppy
-American IPA,Hoppy
-Hazy IPA,Hoppy
-West Coast IPA,Hoppy
-Session IPA,Hoppy
-Double IPA,Hoppy
-English IPA,Hoppy
-Irish Stout,Dark
-American Porter,Dark
-Oatmeal Stout,Dark
-Brown Ale,Dark
-Schwarzbier,Dark
-American Stout,Dark
-Imperial Stout,Dark
-Sweet Stout,Dark
-English Porter,Dark
-Czech Pilsner,Lager
-German Pils,Lager
-Helles,Lager
-Vienna Lager,Lager
-Mexican Lager,Lager
-California Common,Lager
-Belgian Blonde,Belgian
-Saison,Belgian
-Belgian Dubbel,Belgian
-Witbier,Belgian
-Farmhouse Ale,Belgian
-Amber Ale,Malty
-ESB,Malty
-Scottish Export,Malty
-Oktoberfest,Malty
-Best Bitter,Malty
-Irish Red Ale,Malty
-Hefeweizen,Wheat
-American Wheat,Wheat
-Dunkelweizen,Wheat
-Weizenbock,Wheat
-Blonde Ale,Light
-Cream Ale,Light
-Gose,Sour
-Berliner Weisse,Sour
+style,style_family,ba_style,bjcp_style_id
+American Pale Ale,Hoppy,American-Style Pale Ale,18B
+American IPA,Hoppy,American-Style India Pale Ale,21A
+Hazy IPA,Hoppy,Juicy or Hazy India Pale Ale,21C
+West Coast IPA,Hoppy,West Coast-Style India Pale Ale,21A
+Session IPA,Hoppy,Session India Pale Ale,
+Double IPA,Hoppy,American-Style Imperial or Double India Pale Ale,22A
+English IPA,Hoppy,British-Style India Pale Ale,12C
+Irish Stout,Dark,Classic Irish-Style Dry Stout,15B
+American Porter,Dark,Robust Porter,20A
+Oatmeal Stout,Dark,Oatmeal Stout,16B
+Brown Ale,Dark,American-Style Brown Ale,19C
+Schwarzbier,Dark,German-Style Schwarzbier,8B
+American Stout,Dark,American-Style Stout,20B
+Imperial Stout,Dark,American-Style Imperial Stout,20C
+Sweet Stout,Dark,Sweet Stout or Cream Stout,16A
+English Porter,Dark,Brown Porter,13C
+Czech Pilsner,Lager,Czech-Style Pale Lager,3B
+German Pils,Lager,German-Style Pilsener,5D
+Helles,Lager,Munich-Style Helles,4A
+Vienna Lager,Lager,Vienna-Style Lager,7A
+Mexican Lager,Lager,Mexican-Style Pale Lager,2A
+California Common,Lager,California Common Beer,19B
+Belgian Blonde,Belgian,Belgian-Style Blonde Ale,25A
+Saison,Belgian,Classic French & Belgian-Style Saison,25B
+Belgian Dubbel,Belgian,Belgian-Style Dubbel,26B
+Witbier,Belgian,Belgian-Style Witbier,24A
+Farmhouse Ale,Belgian,,
+Amber Ale,Malty,American-Style Amber/Red Ale,19A
+ESB,Malty,Extra Special Bitter,11C
+Scottish Export,Malty,Scottish-Style Export Ale,14C
+Oktoberfest,Malty,German-Style Maerzen,6A
+Best Bitter,Malty,Special Bitter or Best Bitter,11B
+Irish Red Ale,Malty,Irish-Style Red Ale,15A
+Hefeweizen,Wheat,South German-Style Hefeweizen,10A
+American Wheat,Wheat,American-Style Wheat Beer,1D
+Dunkelweizen,Wheat,South German-Style Dunkel Weizen,10B
+Weizenbock,Wheat,South German-Style Weizenbock,10C
+Blonde Ale,Light,Golden or Blonde Ale,18A
+Cream Ale,Light,American-Style Cream Ale,1C
+Gose,Sour,Leipzig-Style Gose,23G
+Berliner Weisse,Sour,Berliner-Style Weisse,23A

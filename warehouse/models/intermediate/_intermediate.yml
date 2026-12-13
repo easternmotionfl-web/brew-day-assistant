@@ -23,3 +23,27 @@ models:
           - accepted_values:
               arguments:
                 values: [traditional, experimental]
+
+  - name: int_style_guide_targets
+    description: Each of our styles joined to its Brewers Association and (if present locally) BJCP entry.
+
+  - name: int_batch_style_checks
+    description: One row per (batch, style guide, stat) with measured value, published range and below/within/above.
+    columns:
+      - name: stat
+        tests:
+          - accepted_values:
+              arguments:
+                values: [OG, FG, ABV, IBU, SRM]
+      - name: status
+        tests:
+          - accepted_values:
+              arguments:
+                values: [below, within, above]
+
+  - name: int_batch_style_summary
+    description: Per batch, the preferred style guide (BJCP, else BA) and how many stats landed in range.
+    columns:
+      - name: batch_id
+        tests: [unique, not_null]
+

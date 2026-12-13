@@ -40,6 +40,27 @@ def apparent_attenuation(og: float, fg: float) -> float:
     return (og - fg) / (og - 1.0)
 
 
+def range_status(actual: float | None, low: float | None, high: float | None) -> str | None:
+    """'below', 'within' or 'above' a published range. Mirrors the dbt macro range_status.
+
+    A missing high is open-ended (e.g. SRM 40+). None when the value or the whole range is unknown.
+    """
+    if actual is None or (low is None and high is None):
+        return None
+    if low is not None and actual < low:
+        return "below"
+    if high is not None and actual > high:
+        return "above"
+    return "within"
+
+
+def format_range(stat: str, low: float | None, high: float | None) -> str:
+    """'1.050-1.075', '35-60', '40+' (same text as the dbt macro fmt_range)."""
+    def f(v: float) -> str:
+        return f"{v:.3f}" if stat in ("OG", "FG") else f"{v:.1f}".removesuffix(".0")
+    return (f(low) if low is not None else "") + ("+" if high is None else "-" + f(high))
+
+
 def attenuation_status(actual_pct: float | None, low_pct: float | None, high_pct: float | None) -> str | None:
     """'below', 'within' or 'above' a yeast's published attenuation range (all in %).
 

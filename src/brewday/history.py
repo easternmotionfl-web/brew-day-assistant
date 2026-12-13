@@ -41,6 +41,8 @@ class Batch:
     hops: list[str] = field(default_factory=list)
     hop_additions: list[HopUse] = field(default_factory=list)
     yeast_spec: YeastSpec | None = None
+    batch_size_gal: float | None = None
+    color_bill: list[tuple[float, float]] = field(default_factory=list)  # (lbs, lovibond)
     fermentables: list[tuple[float, float, bool]] = field(default_factory=list)
     scores: list[dict] = field(default_factory=list)
 
@@ -67,6 +69,18 @@ class Batch:
             return None
         return calcs.attenuation_status(
             self.attenuation_pct, spec.attenuation_low_pct, spec.attenuation_high_pct)
+
+    @property
+    def srm(self) -> float | None:
+        """Morey SRM from the grain bill over batch size, rounded like int_batch_grain_bill.srm."""
+        if not self.color_bill or not self.batch_size_gal:
+            return None
+        return round(calcs.srm_morey(self.color_bill, self.batch_size_gal), 1)
+
+    def style_values(self) -> dict:
+        """Measured values compared with style guides (same as int_batch_style_checks)."""
+        return {"OG": self.actual_og, "FG": self.actual_fg, "ABV": round(self.abv, 2),
+                "IBU": self.estimated_ibu, "SRM": self.srm}
 
     @property
     def estimated_ibu(self) -> float | None:
@@ -120,9 +134,11 @@ def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR
             minutes=float(row["minutes"] or 0), alpha_is_estimated=not logged and alpha is not None))
 
     ferms = defaultdict(list)
+    colors = defaultdict(list)
     for row in _read(seed_dir / "batch_fermentables.csv"):
         ferms[int(row["batch_id"])].append(
             (float(row["lbs"]), float(row["ppg"]), row["is_mashed"].strip().lower() == "true"))
+        colors[int(row["batch_id"])].append((float(row["lbs"]), float(row["lovibond"])))
 
     scores = defaultdict(list)
     for row in _read(seed_dir / "tastings.csv"):
@@ -153,6 +169,8 @@ def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR
             hops=hops[bid],
             hop_additions=additions[bid],
             yeast_spec=yeasts.get(row["yeast"].strip()),
+            batch_size_gal=float(row["batch_size_gal"]) if row.get("batch_size_gal") else None,
+            color_bill=colors[bid],
             fermentables=ferms[bid],
             scores=scores[bid],
         ))

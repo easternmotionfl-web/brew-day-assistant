@@ -17,6 +17,10 @@ from .reference import HopVariety, YeastSpec, load_styles, similar_hops, style_p
 
 # Styles worth suggesting next, grouped by family (warehouse/seeds_reference/styles.csv).
 STYLE_CATALOG = load_styles()
+STYLE_ORDER = [s for group in STYLE_CATALOG.values() for s in group]
+# Tags too broad to say anything about taste.
+GENERIC_TAGS = {"traditional-style", "craft-style", "top-fermented", "bottom-fermented", "any-fermentation",
+                "north-america", "british-isles", "central-europe", "western-europe", "eastern-europe", "pacific"}
 
 THIN_WORDS = ("thin", "watery", "light body", "lacks body")
 SWEET_WORDS = ("sweet", "cloying", "heavy", "too full")
@@ -79,11 +83,26 @@ def _pairing_text(style: str, yeasts, hops, batches: list[Batch]) -> str:
     return f" Fits: {', '.join(parts)}." if parts else ""
 
 
+def attribute_preferences(batches: list[Batch], style_tags: dict[str, tuple[str, ...]],
+                          min_batches: int = 2) -> list[tuple[str, float, int]]:
+    """(tag, your avg score, rated batches) for style attributes such as roasty or hoppy, best first.
+
+    Same averages as mart_style_attribute_preferences; tags with fewer rated batches are left out.
+    """
+    by_tag: dict[str, list[float]] = defaultdict(list)
+    for b in _rated(batches):
+        for tag in style_tags.get(b.style, ()):
+            by_tag[tag].append(b.overall)
+    ranked = [(t, mean(v), len(v)) for t, v in by_tag.items() if len(v) >= min_batches]
+    return sorted(ranked, key=lambda x: (-x[1], -x[2], x[0]))
+
+
 def recommend(
     batches: list[Batch],
     today: date | None = None,
     hop_varieties: dict[str, HopVariety] | None = None,
     yeasts: dict[str, YeastSpec] | None = None,
+    style_tags: dict[str, tuple[str, ...]] | None = None,
 ) -> list[Recommendation]:
     today = today or date.today()
     recs: list[Recommendation] = []
@@ -120,6 +139,32 @@ def recommend(
                 f"Your {fam} beers average {score:.1f}/5 across {_batches(n)}, "
                 f"and you haven't brewed {_a(untried[0])} yet."
                 + _pairing_text(untried[0], yeasts, hop_varieties, batches)))
+
+    # 2b. A new style that shares the attributes of your best-scoring beers (BJCP tags, local data).
+    if style_tags:
+        rated_all = _rated(batches)
+        overall_avg = mean(b.overall for b in rated_all)
+        liked = [(t, sc, n) for t, sc, n in attribute_preferences(batches, style_tags)
+                 if sc >= overall_avg + 0.2 and not t.endswith("-strength") and t not in GENERIC_TAGS]
+        if liked:
+            weights = {t: sc - overall_avg for t, sc, _ in liked}
+            already = {r.title for r in recs}
+            best = None
+            for style in STYLE_ORDER:
+                if style in brewed_styles or f"Try {_a(style)}" in already or style not in style_tags:
+                    continue
+                shared = [t for t in weights if t in style_tags[style]]
+                score = sum(weights[t] for t in shared)
+                if shared and (best is None or score > best[0]):
+                    best = (score, style, shared)
+            if best:
+                _, style, shared = best
+                avg = {x: sc for x, sc, _ in liked}
+                top = ", ".join(f"{t} (your avg {avg[t]:.1f})" for t in shared[:3])
+                recs.append(Recommendation(
+                    "new_style", f"Try {_a(style)}",
+                    f"It's {' and '.join(shared[:3])}, like your best-scoring beers: {top}."
+                    + _pairing_text(style, yeasts, hop_varieties, batches)))
 
     # 3. Families you've never brewed.
     never = [f for f in STYLE_CATALOG if f not in {b.style_family for b in batches}]

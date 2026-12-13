@@ -11,7 +11,8 @@ from .history import load_history
 from .plan import render_plan
 from .recipe import load_recipe
 from .recommend import favorite_families, recommend
-from .reference import load_hop_varieties, load_yeasts
+from .reference import (CREDITS, guides_for_style, load_hop_varieties, load_style_guides, load_style_links,
+                        load_yeasts)
 
 WAREHOUSE = Path(__file__).resolve().parents[2] / "warehouse"
 DEFAULT_SEEDS = WAREHOUSE / "seeds"
@@ -28,7 +29,9 @@ def default_history_dir() -> Path:
 
 
 def cmd_plan(args: argparse.Namespace) -> None:
-    print(render_plan(load_recipe(args.recipe)))
+    guides = load_style_guides()
+    print(render_plan(load_recipe(args.recipe), guides=guides))
+    print("\n" + "\n".join(CREDITS[s] for s in _sources_in_use(guides)))
 
 
 def cmd_keg(args: argparse.Namespace) -> None:
@@ -41,6 +44,48 @@ def cmd_keg(args: argparse.Namespace) -> None:
         print(f"Cost per pint:    ${calcs.cost_per_pint(args.cost, args.volume)}")
 
 
+def _style_tags(guides: dict, links: dict) -> dict[str, tuple[str, ...]]:
+    return {style: e.tags for style in links for e in guides_for_style(style, guides, links)
+            if e.source == "BJCP" and e.tags}
+
+
+def _sources_in_use(guides: dict) -> list[str]:
+    return sorted({src for src, _ in guides}, key=lambda s: {"BJCP": 1, "BA": 2}[s])
+
+
+def cmd_about(args: argparse.Namespace) -> None:
+    from . import __version__
+    guides = load_style_guides()
+    print(f"Brew Day Assistant {__version__}")
+    print("Style data (educational reference; style guides describe classic examples, not rules):")
+    for src in _sources_in_use(guides):
+        print(f"  - {CREDITS[src]}")
+    if "BJCP" not in _sources_in_use(guides):
+        print("  - BJCP data not present. Fetch it locally with: python scripts/fetch_style_guides.py --bjcp")
+
+
+def cmd_style(args: argparse.Namespace) -> None:
+    guides, links = load_style_guides(), load_style_links()
+    entries = guides_for_style(args.style, guides, links)
+    if not entries:
+        known = ", ".join(sorted(links))
+        raise SystemExit(f"No style guide entry for {args.style!r}. Styles: {known}")
+    for e in entries:
+        print(e.label)
+        for st, (lo, hi) in e.ranges.items():
+            if lo is None and hi is None:
+                print(f"  {st:<4} varies with base style")
+            else:
+                print(f"  {st:<4} {calcs.format_range(st, lo, hi)}{'%' if st == 'ABV' else ''}")
+        if e.tags:
+            print(f"  Tags: {', '.join(e.tags)}")
+        if e.url:
+            print(f"  More: {e.url}")
+        print()
+    for src in sorted({e.source for e in entries}, key=lambda s: {"BJCP": 1, "BA": 2}[s]):
+        print(CREDITS[src])
+
+
 def cmd_recommend(args: argparse.Namespace) -> None:
     batches = load_history(args.history or default_history_dir())
     print(f"{len(batches)} batches in history\n")
@@ -48,7 +93,8 @@ def cmd_recommend(args: argparse.Namespace) -> None:
     for fam, score, n in favorite_families(batches):
         print(f"  {fam:<10} {score:.1f}/5  ({n} batch{'es' if n != 1 else ''})")
     print("\nRecommendations:")
-    for i, r in enumerate(recommend(batches, hop_varieties=load_hop_varieties(), yeasts=load_yeasts()), 1):
+    for i, r in enumerate(recommend(batches, hop_varieties=load_hop_varieties(), yeasts=load_yeasts(),
+                                         style_tags=_style_tags(load_style_guides(), load_style_links())), 1):
         print(f"{i}. [{r.kind}] {r.title}\n   {r.reason}")
 
 
@@ -69,6 +115,13 @@ def main(argv: list[str] | None = None) -> None:
     sk.add_argument("--temp", type=float, default=38, help="Keg temperature °F")
     sk.add_argument("--cost", type=float, help="Ingredient cost in dollars")
     sk.set_defaults(func=cmd_keg)
+
+    sa = sub.add_parser("about", help="Version and data credits")
+    sa.set_defaults(func=cmd_about)
+
+    ss = sub.add_parser("style", help="Style guide ranges for a style (educational reference)")
+    ss.add_argument("style", help='Style name as in styles.csv, e.g. "American Stout"')
+    ss.set_defaults(func=cmd_style)
 
     sr = sub.add_parser("recommend", help="Recommendations from your batch history")
     sr.add_argument("--history", default=None, help="Folder with batch CSVs (default: $BREWDAY_SEEDS or warehouse/seeds)")

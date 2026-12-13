@@ -4,6 +4,11 @@
 # DATA=private: your real batches in warehouse/seeds_private (git-ignored),
 #               built into a separate warehouse/brewday_private.duckdb.
 DATA ?= sample
+
+# Use your local BJCP style data (warehouse/seeds_bjcp/, git-ignored) when it's there.
+ifneq ($(wildcard warehouse/seeds_bjcp/style_guide_bjcp.csv),)
+export BREWDAY_BJCP_SEEDS ?= seeds_bjcp
+endif
 ifeq ($(DATA),private)
 export BREWDAY_SEEDS := seeds_private
 export BREWDAY_DB := brewday_private.duckdb

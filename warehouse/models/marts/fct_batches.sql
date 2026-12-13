@@ -39,6 +39,13 @@ select
     g.actual_efficiency_pct,
     round(g.actual_efficiency_pct - b.target_efficiency_pct, 1) as efficiency_delta_pct,
 
+    -- style guide (educational comparison; BJCP when available locally, else Brewers Association)
+    sg.source                                                  as style_guide_source,
+    sg.guide_style                                             as style_guide_style,
+    coalesce(sg.stats_checked, 0)                              as style_stats_checked,
+    coalesce(sg.stats_in_range, 0)                             as style_stats_in_range,
+    sg.notes                                                   as style_guide_notes,
+
     -- hops
     h.primary_hop,
     h.hop_list,
@@ -69,4 +76,5 @@ from {{ ref('stg_batches') }} b
 left join {{ ref('int_batch_grain_bill') }} g using (batch_id)
 left join {{ ref('int_batch_hops_summary') }} h using (batch_id)
 left join {{ ref('stg_yeasts') }} y using (yeast)
+left join {{ ref('int_batch_style_summary') }} sg using (batch_id)
 left join {{ ref('int_batch_tastings_summary') }} t using (batch_id)
