@@ -47,3 +47,14 @@ models:
       - name: batch_id
         tests: [unique, not_null]
 
+  - name: int_batch_log_days
+    description: One row per batch per logged day; gravity = that day's fermentation reading, compared with the previous reading day.
+    tests:
+      - dbt_utils_free_unique_combo:
+          arguments: {columns: [batch_id, log_date]}
+
+  - name: int_batch_log_summary
+    description: Latest gravity reading per batch and whether it matches the reading before it (gravity_stable).
+    columns:
+      - name: batch_id
+        tests: [unique, not_null]

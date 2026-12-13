@@ -172,6 +172,41 @@ def cmd_recommend(args: argparse.Namespace) -> None:
         print(f"{i}. [{r.kind}] {r.title}\n   {r.reason}")
 
 
+def cmd_log(args: argparse.Namespace) -> None:
+    batches = load_history(args.history or default_history_dir())
+    if not batches:
+        raise SystemExit("No batches found.")
+    if args.batch is None:
+        batch = batches[-1]
+    else:
+        key = args.batch.strip().lower()
+        matches = [b for b in batches if str(b.batch_id) == key or key in b.name.lower()]
+        if not matches:
+            raise SystemExit(f"No batch matches {args.batch!r}.")
+        batch = matches[-1]
+    print(f"#{batch.batch_id} {batch.name} ({batch.style}), brewed {batch.brew_date:%Y-%m-%d}")
+    days = batch.timeline()
+    if not days:
+        print("No log entries yet. Add rows to batch_log.csv on the days something happens.")
+        return
+    for d in days:
+        extra = []
+        if d.attenuation_so_far_pct is not None and d.points_dropped is not None:
+            extra.append(f"{d.attenuation_so_far_pct:.0f}% attenuated")
+        if d.points_dropped is not None:
+            extra.append("stable" if d.is_stable else f"down {d.points_dropped:.0f} pts")
+        tail = f"  [{', '.join(extra)}]" if extra else ""
+        print(f"  Day {d.day_number:>2}  {d.log_date:%m/%d}  {d.entries}{tail}")
+    if batch.actual_fg is None:
+        if batch.gravity_stable:
+            print(f"Gravity is stable at {batch.latest_gravity:.3f}: ready to package.")
+        elif batch.latest_gravity is not None:
+            print(f"Latest gravity {batch.latest_gravity:.3f}. Take another reading in a day or two "
+                  "and package once two readings match.")
+        else:
+            print("No fermentation gravity readings yet.")
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="brewday", description="Brew day assistant")
     sub = p.add_subparsers(dest="command", required=True)
@@ -206,6 +241,11 @@ def main(argv: list[str] | None = None) -> None:
     ss = sub.add_parser("style", help="Style guide ranges for a style (educational reference)")
     ss.add_argument("style", help='Style name as in styles.csv, e.g. "American Stout"')
     ss.set_defaults(func=cmd_style)
+
+    sl = sub.add_parser("log", help="Fermentation timeline for a batch: gravity, dry hops, additions")
+    sl.add_argument("batch", nargs="?", default=None, help="Batch id or part of its name (default: latest)")
+    sl.add_argument("--history", default=None, help="Folder with batch CSVs (default: $BREWDAY_SEEDS or warehouse/seeds)")
+    sl.set_defaults(func=cmd_log)
 
     sr = sub.add_parser("recommend", help="Recommendations from your batch history")
     sr.add_argument("--history", default=None, help="Folder with batch CSVs (default: $BREWDAY_SEEDS or warehouse/seeds)")

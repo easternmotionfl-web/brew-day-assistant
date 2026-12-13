@@ -18,6 +18,22 @@ seeds:
     config:
       column_types:
         batch_id: integer
+  - name: batch_log
+    description: >
+      Fermentation log: one row per entry, only on days something happened. entry_type is gravity,
+      temperature, dry_hop, addition, transfer, package or note. Dry-hop and other additions use
+      item + amount + unit; gravity readings use gravity (item 'OG', 'FG' or 'pre-boil' optional).
+    config:
+      column_types:
+        batch_id: integer
+        log_date: date
+        entry_type: varchar
+        item: varchar
+        amount: double
+        unit: varchar
+        gravity: double
+        temp_f: double
+        notes: varchar
   - name: tastings
     description: Tasting scores (1-5) and notes.
     config:

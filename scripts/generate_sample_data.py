@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import csv
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -143,12 +144,47 @@ BATCHES = [
 ]
 
 BATCH_SIZE = 5.5   # gallons into the fermenter
+DRY_HOP_DAY = {"Hazy IPA": 2}   # day after brew day the dry hop goes in (default 5)
+
+
+def _day(brew: str, n: int) -> str:
+    return (date.fromisoformat(brew) + timedelta(days=n)).isoformat()
+
+
+def log_rows(bid, style, brew, keg, yeast, actual_og, actual_fg, hop_bill) -> list[dict]:
+    """Fermentation log: one row per entry, only on days something happened."""
+    rows = []
+
+    def add(day, entry_type, item="", amount="", unit="", gravity="", temp_f="", notes=""):
+        rows.append({"batch_id": bid, "log_date": day if isinstance(day, str) else _day(brew, day),
+                     "entry_type": entry_type, "item": item, "amount": amount, "unit": unit,
+                     "gravity": gravity, "temp_f": temp_f, "notes": notes})
+
+    add(0, "gravity", "OG", gravity=actual_og)
+    lager = yeast.startswith("SafLager")
+    if lager:
+        add(0, "temperature", temp_f=50, notes="Pitched cold")
+        add(10, "temperature", temp_f=65, notes="Diacetyl rest")
+    for hop, oz, _alpha, use, _minutes in hop_bill:
+        if use == "dry_hop":
+            add(DRY_HOP_DAY.get(style, 5), "dry_hop", hop, oz, "oz")
+    add(7, "gravity", gravity=round(actual_fg + 0.004, 3))
+    if keg:
+        keg_day = date.fromisoformat(keg)
+        add((keg_day - timedelta(days=3)).isoformat(), "gravity", gravity=actual_fg)
+        add((keg_day - timedelta(days=1)).isoformat(), "gravity", "FG", gravity=actual_fg)
+        add(keg, "package", "keg")
+    else:
+        add(10, "gravity", gravity=round(actual_fg + 0.002, 3), notes="Still dropping")
+    rows.sort(key=lambda r: r["log_date"])   # stable: same-day entries keep their order
+    return rows
+
 PACKAGED = 5.0     # gallons into the keg
 
 
 def main() -> None:
     SEEDS.mkdir(parents=True, exist_ok=True)
-    batches, ferms, hops, tastings = [], [], [], []
+    batches, ferms, hops, tastings, log = [], [], [], [], []
     tasting_id = 0
     for (bid, name, style, family, brew, keg, mash, t_eff, a_eff, yeast, fg_delta, cost,
          grain_bill, hop_bill, notes) in BATCHES:
@@ -170,6 +206,7 @@ def main() -> None:
             "volume_packaged_gal": PACKAGED if keg else "",
             "package_type": "keg", "ingredient_cost_usd": cost,
         })
+        log += log_rows(bid, style, brew, keg, yeast, actual_og, actual_fg, hop_bill)
         for g, lbs in grain_bill:
             ppg, lov, mashed = GRAIN[g]
             ferms.append({"batch_id": bid, "fermentable": g, "lbs": lbs, "ppg": ppg,
@@ -185,7 +222,8 @@ def main() -> None:
                              "notes": note})
 
     for filename, rows in [("batches.csv", batches), ("batch_fermentables.csv", ferms),
-                           ("batch_hops.csv", hops), ("tastings.csv", tastings)]:
+                           ("batch_hops.csv", hops), ("tastings.csv", tastings),
+                           ("batch_log.csv", log)]:
         with open(SEEDS / filename, "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0]))
             w.writeheader()

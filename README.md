@@ -30,8 +30,9 @@ flowchart LR
 | `src/brewday/plan.py` | Recipe + equipment profile → timed brew-day checklist with ⏰ alerts. Separate flows for single-vessel BIAB (full-volume mash, basket lift) and three-vessel (mash tun + sparge) |
 | `equipment/*.toml` | Reusable equipment profiles: volumes, losses, heat-up times, chiller type, pump, hop basket |
 | `src/brewday/reference.py` | Yeast and hop reference specs: attenuation and temperature ranges per strain, alpha range and flavor families per hop variety |
+| `src/brewday/history.py` | Loads your batch log; fermentation timeline per batch (days numbered from brew day, attenuation so far, stable-gravity check) |
 | `src/brewday/recommend.py` | Rebrew picks, new styles in your best-rated family, best-performing hops plus an untried hop with a similar flavor profile, yeast that finished short of spec, process fixes mined from tasting notes, efficiency drift |
-| `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 65 data tests, semantic models + 12 metrics |
+| `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 79 data tests, semantic models + 12 metrics |
 
 ## Quick start
 
@@ -117,6 +118,23 @@ Pints (16 oz):    38
 Carb PSI @ 38°F: 10.2 for 2.4 vols CO2
 Cost per pint:    $1.45
 ```
+
+### Fermentation log
+
+Log only the days something happens: gravity readings, dry hops, additions like coffee or fruit, temperature changes, transfers, packaging. `brewday log` turns them into a timeline numbered from brew day and tells you when gravity has settled (two readings that match):
+
+```
+$ brewday log "mosaic haze"
+#9 Mosaic Haze (Hazy IPA), brewed 2025-08-16
+  Day  0  08/16  Gravity 1.055 (OG)
+  Day  2  08/18  Dry hop 3 oz Mosaic
+  Day  7  08/23  Gravity 1.017  [69% attenuated, down 38 pts]
+  Day 14  08/30  Gravity 1.013  [76% attenuated, down 4 pts]
+  Day 16  09/01  Gravity 1.013 (FG)  [76% attenuated, stable]
+  Day 17  09/02  Packaged (keg)
+```
+
+With no argument it shows your latest batch; pass a batch id or part of its name. The same timeline is `mart_batch_timeline` in the warehouse, and `fct_batches` carries `latest_gravity` and `gravity_stable`.
 
 ### Recommendations
 
@@ -221,6 +239,21 @@ efficiency = 0.68   # override after measuring a few batches
 | `batch_fermentables` | one row per grain/sugar | lbs, ppg, °L, mashed? |
 | `batch_hops` | one row per addition | oz, alpha %, use (boil / whirlpool / dry_hop), minutes or day |
 | `tastings` | one row per taster per batch | aroma, flavor, mouthfeel, overall (1-5), brew again?, notes |
+| `batch_log` | one row per log entry, only on days something happened | date, entry type (gravity / temperature / dry_hop / addition / transfer / package / note), item, amount + unit, gravity, temp °F, notes |
+
+How to fill in `batch_log`:
+
+| You did | entry_type | item | amount, unit | gravity / temp_f |
+|---|---|---|---|---|
+| Took a reading | `gravity` | optional label: `OG`, `FG`, `pre-boil` | | gravity (temp optional) |
+| Dry hopped | `dry_hop` | hop name (as in `batch_hops`) | `1`, `oz` (oz is the default) | |
+| Added coffee, fruit, finings… | `addition` | what you added | `3.5`, `oz` | temp optional |
+| Changed temperature | `temperature` | | | temp_f |
+| Racked to secondary | `transfer` | `secondary` | | |
+| Kegged or bottled | `package` | `keg` / `bottle` | | |
+| Anything else | `note` | | | (text goes in `notes`) |
+
+Pre-boil readings show in the timeline but don't count as fermentation readings. A dry hop should also be in `batch_hops` (that's the schedule the hop marts use); a warning flags any that aren't. Several entries on one day are fine.
 
 Two reference tables in `warehouse/seeds_reference/` are public and load with either dataset:
 
@@ -234,7 +267,8 @@ Two reference tables in `warehouse/seeds_reference/` are public and load with ei
 They add four things downstream:
 
 - **Yeast check:** `fct_batches.attenuation_status` says whether each beer finished below, within or above its yeast's published attenuation range; `mart_yeast_performance` rolls that up per strain with average scores.
-- **Alpha fallback and IBUs:** leave `alpha_pct` blank when you don't have the package and the variety's typical alpha fills in (flagged `ibu_uses_estimated_alpha`). `fct_batches.estimated_ibu` is Tinseth IBUs from what you actually added, at measured OG.
+- **Alpha fallback and IBUs:** leave `alpha_pct` blank when you don't have the package and the variety's typical alpha fills in (flagged `ibu_uses_estimated_alpha`). `fct_batches.estimated_ibu` is Tinseth IBUs from what you actually added, at measured OG (null until OG and fermenter volume are logged).
+- **Batches still fermenting:** log a batch on brew day and leave `actual_fg`, `keg_date` and anything you haven't measured yet (`actual_og`, `volume_into_fermenter_gal`, `ingredient_cost_usd`) blank. ABV, attenuation, efficiency and IBUs stay null until the numbers are in, and the recommendations skip the batch where it would skew them; fill in the cells when you keg and rebuild.
 - **Style pairings:** `mart_style_pairings` has one row per style and yeast or hop that's either matched in the reference data or that you've actually brewed in that style, with your record for it. When `recommend` suggests a style it names the fitting yeast and hops, best first. This is the base layer for recipe ideas built on your history (details below).
 - **Flavor profiles:** `hop_flavors` per batch and in `mart_hop_performance`, and `recommend` suggests an untried hop that shares flavor families with your best-performing one.
 
@@ -268,7 +302,7 @@ Brewhouse efficiency isn't typed in. It's **recalculated from the grain bill and
 
 `warehouse/seeds/` holds 14 synthetic but internally consistent batches from `scripts/generate_sample_data.py`. They're what CI, the tests and the examples above run on, and they're the only brewing data committed to Git.
 
-Your real batches go in `warehouse/seeds_private/` (same four CSVs, same columns). That folder is git-ignored, so your recipes stay on your machine while the code stays public. One switch points dbt, MetricFlow and `brewday recommend` at it, and builds into a separate `warehouse/brewday_private.duckdb`:
+Your real batches go in `warehouse/seeds_private/` (same five CSVs, same columns). That folder is git-ignored, so your recipes stay on your machine while the code stays public. One switch points dbt, MetricFlow and `brewday recommend` at it, and builds into a separate `warehouse/brewday_private.duckdb`:
 
 ```bash
 make build DATA=private      # or: DATA=private make build

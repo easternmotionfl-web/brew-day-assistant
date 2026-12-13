@@ -9,8 +9,15 @@ models:
       - name: batch_id
         tests: [unique, not_null]
       - name: actual_abv
-        description: (OG - FG) x 131.25
-        tests: [not_null]
+        description: (OG - FG) x 131.25. Null while a batch is still fermenting (no FG logged yet).
+        tests:
+          - not_null:
+              config:
+                where: "actual_fg is not null and actual_og is not null"
+      - name: latest_gravity
+        description: Most recent fermentation gravity reading in batch_log (pre-boil excluded).
+      - name: gravity_stable
+        description: True when the latest reading matches the previous reading day (to 0.001). Ready to package once true; null with fewer than two readings.
       - name: actual_efficiency_pct
         description: Brewhouse efficiency backed out of the measured OG and grain bill.
       - name: pints_packaged
@@ -103,3 +110,16 @@ models:
       - dbt_utils_free_unique_combo:
           arguments: {columns: [hop_a, hop_b]}
 
+  - name: mart_batch_timeline
+    description: >
+      Fermentation timeline, one row per batch per logged day (days with no entries are left out).
+      day_number counts from brew day (0). entries lists that day's log lines; gravity is the day's
+      reading, with attenuation so far (vs. measured OG) and points dropped since the previous reading.
+    tests:
+      - dbt_utils_free_unique_combo:
+          arguments: {columns: [batch_id, log_date]}
+    columns:
+      - name: day_number
+        tests: [not_null]
+      - name: entries
+        tests: [not_null]

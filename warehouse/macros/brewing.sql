@@ -73,3 +73,32 @@
             case when {{ high }} is null then '+' else '-' || regexp_replace(printf('%.1f', {{ high }}), '\.0$', '') end
     end
 {%- endmacro %}
+
+{% macro log_type_order(entry_type) -%}
+    {#- Mirrors history.LOG_TYPE_ORDER: the order same-day log entries are listed in. -#}
+    case {{ entry_type }}
+        when 'gravity' then 1 when 'temperature' then 2 when 'dry_hop' then 3
+        when 'addition' then 4 when 'transfer' then 5 when 'package' then 6 else 7 end
+{%- endmacro %}
+
+{% macro log_entry_text(entry_type, item, amount, unit, gravity, temp_f, notes) -%}
+    {#- Mirrors history.LogEntry.text: one readable line per fermentation-log entry. -#}
+    trim(concat(
+        case {{ entry_type }}
+            when 'gravity' then concat('Gravity ', printf('%.3f', {{ gravity }}),
+                                       case when {{ item }} is not null then concat(' (', {{ item }}, ')') end)
+            when 'temperature' then concat('Temp ', printf('%g', {{ temp_f }}), '°F')
+            when 'dry_hop' then concat('Dry hop ', printf('%g', {{ amount }}), ' ', coalesce({{ unit }}, 'oz'), ' ', {{ item }})
+            when 'addition' then concat('Added ',
+                                        case when {{ amount }} is not null
+                                             then concat(printf('%g', {{ amount }}), ' ', coalesce({{ unit }}, ''), ' ') end,
+                                        {{ item }})
+            when 'transfer' then concat('Transferred', case when {{ item }} is not null then concat(' to ', {{ item }}) end)
+            when 'package' then concat('Packaged', case when {{ item }} is not null then concat(' (', {{ item }}, ')') end)
+            else coalesce({{ notes }}, {{ item }})
+        end,
+        case when {{ temp_f }} is not null and {{ entry_type }} <> 'temperature'
+             then concat(' at ', printf('%g', {{ temp_f }}), '°F') end,
+        case when {{ notes }} is not null and {{ entry_type }} <> 'note' then concat(' - ', {{ notes }}) end
+    ))
+{%- endmacro %}
