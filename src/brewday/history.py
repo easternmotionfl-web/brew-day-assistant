@@ -33,6 +33,7 @@ class LogEntry:
     gravity: float | None = None
     temp_f: float | None = None
     notes: str | None = None
+    log_time: str | None = None   # optional "HH:MM"; orders same-day entries
 
     @property
     def is_fermentation_reading(self) -> bool:
@@ -58,14 +59,17 @@ class LogEntry:
             head = "Packaged" + (f" ({self.item})" if self.item else "")
         else:
             head = self.notes if self.notes is not None else (self.item or "")
-        if self.temp_f is not None and t != "temperature":
+            if self.temp_f is not None:
+                head = f"{_g(self.temp_f)}°F - {head}"
+        if self.temp_f is not None and t not in ("temperature", "note"):
             head += f" at {_g(self.temp_f)}°F"
         if self.notes is not None and t != "note":
             head += f" - {self.notes}"
         return head.strip()
 
     def sort_key(self) -> tuple:
-        return (LOG_TYPE_ORDER.get(self.entry_type, 7), self.item or "", self.text)
+        """Same-day order: by time when logged (untimed first), then entry type. Mirrors stg_batch_log."""
+        return (self.log_time or "", LOG_TYPE_ORDER.get(self.entry_type, 7), self.item or "", self.text)
 
 
 @dataclass
@@ -285,6 +289,7 @@ def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR
             gravity=_opt_float(row.get("gravity")),
             temp_f=_opt_float(row.get("temp_f")),
             notes=(row.get("notes") or "").strip() or None,
+            log_time=(row.get("log_time") or "").strip() or None,
         ))
 
     batches = []

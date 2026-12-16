@@ -1,4 +1,4 @@
-.PHONY: install test data build validate demo
+.PHONY: install test data build validate demo app
 
 # DATA=sample (default): synthetic batches in warehouse/seeds, committed to Git.
 # DATA=private: your real batches in warehouse/seeds_private (git-ignored),
@@ -16,7 +16,7 @@ CHECK_DATA = @test -d warehouse/seeds_private || (echo "warehouse/seeds_private/
 endif
 
 install:
-	pip install -e ".[dev,warehouse]"
+	pip install -e ".[dev,warehouse,app]"
 
 test:
 	pytest -q
@@ -36,3 +36,7 @@ demo:
 	brewday plan recipes/citra_pale_ale.toml
 	brewday keg --og 1.054 --fg 1.011 --cost 58
 	brewday recommend
+
+app:
+	$(CHECK_DATA)
+	streamlit run app/streamlit_app.py --server.address 0.0.0.0 --server.headless true   # open the Network URL on your phone

@@ -1,0 +1,10 @@
+# Brew Day Assistant app theme (matches the UI mockups: dark "cellar" look, amber actions).
+[theme]
+base = "dark"
+primaryColor = "#F0A830"
+backgroundColor = "#121416"
+secondaryBackgroundColor = "#1C1F23"
+textColor = "#F2EFE9"
+
+[browser]
+gatherUsageStats = false

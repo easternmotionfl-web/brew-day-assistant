@@ -30,6 +30,8 @@ flowchart LR
 | `src/brewday/plan.py` | Recipe + equipment profile → timed brew-day checklist with ⏰ alerts. Separate flows for single-vessel BIAB (full-volume mash, basket lift) and three-vessel (mash tun + sparge) |
 | `equipment/*.toml` | Reusable equipment profiles: volumes, losses, heat-up times, chiller type, pump, hop basket |
 | `src/brewday/reference.py` | Yeast and hop reference specs: attenuation and temperature ranges per strain, alpha range and flavor families per hop variety |
+| `src/brewday/logbook.py` | Saves log entries: validates them like the warehouse tests, appends to `batch_log.csv`, and (when you tick the box) updates the batch's OG/FG, keg date or hop schedule |
+| `app/streamlit_app.py` | Phone-friendly log-entry app (Streamlit) on top of `logbook` and `history` |
 | `src/brewday/history.py` | Loads your batch log; fermentation timeline per batch (days numbered from brew day, attenuation so far, stable-gravity check) |
 | `src/brewday/recommend.py` | Rebrew picks, new styles in your best-rated family, best-performing hops plus an untried hop with a similar flavor profile, yeast that finished short of spec, process fixes mined from tasting notes, efficiency drift |
 | `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 79 data tests, semantic models + 12 metrics |
@@ -38,14 +40,15 @@ flowchart LR
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-make install          # pip install -e ".[dev,warehouse]"
-make test             # 81 pytest tests
+make install          # pip install -e ".[dev,warehouse,app]"
+make test             # 118 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
+make app              # log-entry app in the browser (sample data = read-only demo)
 ```
 
-Add `DATA=private` to `build`, `validate` or `demo` to run on your own batches instead (see [Sample data vs. your own data](#sample-data-vs-your-own-data)).
+Add `DATA=private` to `build`, `validate`, `demo` or `app` to run on your own batches instead (see [Sample data vs. your own data](#sample-data-vs-your-own-data)).
 
 ### Brew day plan
 
@@ -135,6 +138,21 @@ $ brewday log "mosaic haze"
 ```
 
 With no argument it shows your latest batch; pass a batch id or part of its name. The same timeline is `mart_batch_timeline` in the warehouse, and `fct_batches` carries `latest_gravity` and `gravity_stable`.
+
+### Log from your phone
+
+```bash
+make app DATA=private
+```
+
+Streamlit prints a **Network URL**; open it on your phone (same Wi-Fi) and add it to your home screen. Pick the batch, tap what happened (Gravity, Dry hop, Addition, Temp, Transfer, Package, Note), fill in a field or two and save. The form:
+
+- checks the entry the same way the warehouse tests do (plausible gravity, nothing before brew day, an item for dry hops and additions);
+- stamps the time, so same-day entries stay in order;
+- shows attenuation so far and whether the reading matches the last one (ready to keg);
+- can set the batch's measured OG/FG from a reading labeled OG or FG, set the keg date when you package, and add a dry hop to the hop schedule (each is a checkbox).
+
+Everything is written to your CSVs, so `brewday log` and the next `make build` see it. The app runs on your machine and your data stays there. Run without `DATA=private` and it's a read-only demo on the sample data.
 
 ### Recommendations
 
@@ -239,7 +257,7 @@ efficiency = 0.68   # override after measuring a few batches
 | `batch_fermentables` | one row per grain/sugar | lbs, ppg, °L, mashed? |
 | `batch_hops` | one row per addition | oz, alpha %, use (boil / whirlpool / dry_hop), minutes or day |
 | `tastings` | one row per taster per batch | aroma, flavor, mouthfeel, overall (1-5), brew again?, notes |
-| `batch_log` | one row per log entry, only on days something happened | date, entry type (gravity / temperature / dry_hop / addition / transfer / package / note), item, amount + unit, gravity, temp °F, notes |
+| `batch_log` | one row per log entry, only on days something happened | date, time (optional, orders same-day entries), entry type (gravity / temperature / dry_hop / addition / transfer / package / note), item, amount + unit, gravity, temp °F, notes |
 
 How to fill in `batch_log`:
 
@@ -319,7 +337,8 @@ cd warehouse && mf query --metrics avg_overall_score,cost_per_pint --group-by ba
 
 ## Roadmap
 
-- [ ] Mobile-friendly brew-day web UI with live timers and one-tap logging of actuals
+- [x] Phone-friendly log entry (`make app`)
+- [ ] Brew-day mode in the app: live timers and one-tap logging of actuals
 - [ ] Import from BeerXML / Brewfather / BeerSmith exports
 - [ ] LLM layer: turn the rules-based findings + semantic-layer metrics into a full recipe suggestion
 - [ ] Water chemistry (mash pH, salt additions)

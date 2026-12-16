@@ -20,13 +20,15 @@ seeds:
         batch_id: integer
   - name: batch_log
     description: >
-      Fermentation log: one row per entry, only on days something happened. entry_type is gravity,
+      Fermentation log: one row per entry, only on days something happened. log_time (optional HH:MM)
+      orders same-day entries; the app fills it in. entry_type is gravity,
       temperature, dry_hop, addition, transfer, package or note. Dry-hop and other additions use
       item + amount + unit; gravity readings use gravity (item 'OG', 'FG' or 'pre-boil' optional).
     config:
       column_types:
         batch_id: integer
         log_date: date
+        log_time: varchar
         entry_type: varchar
         item: varchar
         amount: double

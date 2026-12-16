@@ -157,7 +157,7 @@ def log_rows(bid, style, brew, keg, yeast, actual_og, actual_fg, hop_bill) -> li
 
     def add(day, entry_type, item="", amount="", unit="", gravity="", temp_f="", notes=""):
         rows.append({"batch_id": bid, "log_date": day if isinstance(day, str) else _day(brew, day),
-                     "entry_type": entry_type, "item": item, "amount": amount, "unit": unit,
+                     "log_time": "", "entry_type": entry_type, "item": item, "amount": amount, "unit": unit,
                      "gravity": gravity, "temp_f": temp_f, "notes": notes})
 
     add(0, "gravity", "OG", gravity=actual_og)

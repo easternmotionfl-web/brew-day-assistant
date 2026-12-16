@@ -3,6 +3,7 @@
 select
     batch_id,
     cast(log_date as date)                                  as log_date,
+    nullif(trim(log_time), '')                              as log_time,   -- optional HH:MM, orders same-day entries
     lower(trim(entry_type))                                 as entry_type,
     nullif(trim(item), '')                                  as item,
     cast(amount as double)                                  as amount,
