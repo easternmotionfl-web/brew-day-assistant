@@ -25,6 +25,7 @@ D = date(2026, 12, 11)
     (LogEntry(D, "transfer", "secondary"), "Transferred to secondary"),
     (LogEntry(D, "package", "keg"), "Packaged (keg)"),
     (LogEntry(D, "note", notes="Krausen falling"), "Krausen falling"),
+    (LogEntry(D, "note", temp_f=66, notes="Held overnight"), "66°F - Held overnight"),
 ])
 def test_entry_text(entry, text):
     assert entry.text == text
@@ -53,7 +54,7 @@ def test_pre_boil_reading_is_not_a_fermentation_reading(tmp_path):
     for f in SEEDS.glob("*.csv"):
         shutil.copy(f, tmp_path / f.name)
     with open(tmp_path / "batch_log.csv", "a") as fh:
-        fh.write("14,2026-11-07,gravity,pre-boil,,,1.040,,\n")
+        fh.write("14,2026-11-07,,gravity,pre-boil,,,1.040,,\n")
     b = _batch(14, tmp_path)
     assert b.timeline()[0].gravity == 1.045
     assert "Gravity 1.040 (pre-boil)" in b.timeline()[0].entries
@@ -71,3 +72,10 @@ def test_log_command(capsys):
     main(["log", "lawnmower", "--history", str(SEEDS)])
     out = capsys.readouterr().out
     assert "Day 41" in out and "stable" in out and "Diacetyl rest" in out
+
+
+def test_same_day_entries_follow_log_time():
+    later = LogEntry(D, "gravity", gravity=1.05, log_time="18:30")
+    earlier = LogEntry(D, "note", notes="Pitched", log_time="09:15")
+    untimed = LogEntry(D, "note", notes="Untimed")
+    assert sorted([later, earlier, untimed], key=LogEntry.sort_key) == [untimed, earlier, later]

@@ -95,9 +95,10 @@
                                         {{ item }})
             when 'transfer' then concat('Transferred', case when {{ item }} is not null then concat(' to ', {{ item }}) end)
             when 'package' then concat('Packaged', case when {{ item }} is not null then concat(' (', {{ item }}, ')') end)
-            else coalesce({{ notes }}, {{ item }})
+            else concat(case when {{ temp_f }} is not null then concat(printf('%g', {{ temp_f }}), '°F - ') end,
+                        coalesce({{ notes }}, {{ item }}))
         end,
-        case when {{ temp_f }} is not null and {{ entry_type }} <> 'temperature'
+        case when {{ temp_f }} is not null and {{ entry_type }} not in ('temperature', 'note')
              then concat(' at ', printf('%g', {{ temp_f }}), '°F') end,
         case when {{ notes }} is not null and {{ entry_type }} <> 'note' then concat(' - ', {{ notes }}) end
     ))

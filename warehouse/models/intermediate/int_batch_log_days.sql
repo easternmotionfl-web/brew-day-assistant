@@ -9,7 +9,7 @@ days as (
         batch_id,
         log_date,
         count(*)                                                        as entry_count,
-        string_agg(entry_text, '; ' order by type_order, coalesce(item, ''), entry_text) as entries,
+        string_agg(entry_text, '; ' order by coalesce(log_time, ''), type_order, coalesce(item, ''), entry_text) as entries,
         min(case when is_fermentation_reading then gravity end)         as gravity,
         bool_or(entry_type = 'dry_hop')                                 as has_dry_hop,
         bool_or(entry_type = 'addition')                                as has_addition
