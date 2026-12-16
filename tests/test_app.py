@@ -90,3 +90,14 @@ def test_brew_day_timer_survives_switching_screens(seeds):
     at.switch_page("views/brew_day.py").run()
     assert not at.exception
     assert any("since start" in m.value for m in at.markdown)
+
+
+def test_recipe_list_uses_recipe_names_with_your_own_first(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "app"))
+    import common
+    (tmp_path / "recipes_private").mkdir()
+    (tmp_path / "recipes_private" / "my_ipa.toml").write_text('[recipe]\nname = "My IPA"\n')
+    monkeypatch.setattr(common, "RECIPE_DIRS", [ROOT / "recipes", tmp_path / "recipes_private"])
+    labels = list(common.recipe_files())
+    assert labels[0] == "My IPA" and "Citra Pale Ale (sample)" in labels
