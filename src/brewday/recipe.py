@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import calcs
@@ -80,6 +80,20 @@ class Recipe:
     equipment: Equipment = field(default_factory=Equipment)
     carb_volumes: float = 2.4
     notes: str = ""
+    whirlpool_temp_f: float = 170  # hop stand temperature; hotter pulls more bitterness
+
+    def with_whirlpool(self, minutes: float | None = None, temp_f: float | None = None) -> "Recipe":
+        """A copy with today's whirlpool time and/or temperature (every whirlpool addition gets the new time)."""
+        hops = [replace(h, minutes=minutes) if minutes is not None and h.use == "whirlpool" else h
+                for h in self.hops]
+        return replace(self, hops=hops,
+                       whirlpool_temp_f=self.whirlpool_temp_f if temp_f is None else temp_f)
+
+    @property
+    def whirlpool_min(self) -> float | None:
+        """The whirlpool stand time (longest whirlpool addition), or None if there's no whirlpool."""
+        times = [h.minutes for h in self.hops if h.use == "whirlpool"]
+        return max(times) if times else None
 
     # --- derived targets -------------------------------------------------
     @property
@@ -163,6 +177,7 @@ def load_recipe(path: str | Path) -> Recipe:
         mash_temp_f=r.get("mash_temp_f", 152),
         mash_min=r.get("mash_min", 60),
         carb_volumes=r.get("carb_volumes", 2.4),
+        whirlpool_temp_f=r.get("whirlpool_temp_f", 170),
         notes=r.get("notes", ""),
         fermentables=[Fermentable(**f) for f in data.get("fermentables", [])],
         hops=[HopAddition(**h) for h in data.get("hops", [])],

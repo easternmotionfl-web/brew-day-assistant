@@ -118,3 +118,24 @@ def test_progress_tracks_current_step_and_next_alert():
     assert all(p.done[i] for i, s in enumerate(steps) if s.start_min + s.duration_min <= boil.start_min)
     end = max(s.start_min + s.duration_min for s in steps)
     assert progress(steps, end).finished and progress(steps, end).next_alert is None
+
+
+def test_whirlpool_temperature_comes_from_the_recipe(tmp_path):
+    text = (RECIPES / "citra_pale_ale.toml").read_text()
+    assert "Whirlpool 20 min at ~170°F" in render_plan(load_recipe(RECIPES / "citra_pale_ale.toml"))
+    hot = tmp_path / "hot.toml"
+    hot.write_text(text.replace("[recipe]\n", "[recipe]\nwhirlpool_temp_f = 185\n", 1))
+    plan = render_plan(load_recipe(hot))
+    assert "Whirlpool 20 min at ~185°F" in plan and "drop to ~185°F" in plan
+
+
+def test_todays_whirlpool_adjustment_shifts_the_plan():
+    r = load_recipe(RECIPES / "citra_pale_ale.toml")
+    assert r.whirlpool_min == 20
+    longer = r.with_whirlpool(minutes=40, temp_f=185)
+    assert all(h.minutes == 40 for h in longer.hops if h.use == "whirlpool")
+    assert [h.minutes for h in longer.hops if h.use != "whirlpool"] == [h.minutes for h in r.hops if h.use != "whirlpool"]
+    assert r.whirlpool_min == 20                      # original untouched
+    end = lambda steps: max(s.start_min + s.duration_min for s in steps)
+    assert end(build_plan(longer)) == end(build_plan(r)) + 20
+    assert "Whirlpool 40 min at ~185°F" in render_plan(longer)

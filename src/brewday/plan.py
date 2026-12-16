@@ -78,9 +78,10 @@ def _boil_and_after(tl: _Timeline, recipe: Recipe) -> None:
     if whirlpool:
         wp_min = int(max(h.minutes for h in whirlpool))
         hops_txt = ", ".join(f"{h.oz} oz {h.name}" for h in whirlpool)
-        how = ("Kill the element, run cooling water briefly to drop to ~170°F, "
-               "then recirculate with the pump. " if e.recirc_pump else "Cool to ~170°F and stir. ")
-        tl.add(wp_min, "Whirlpool", f"Whirlpool {wp_min} min at ~170°F", how + f"Add {hops_txt}.", alert=True)
+        temp = f"{recipe.whirlpool_temp_f:g}°F"
+        how = (f"Kill the element, run cooling water briefly to drop to ~{temp}, "
+               "then recirculate with the pump. " if e.recirc_pump else f"Cool to ~{temp} and stir. ")
+        tl.add(wp_min, "Whirlpool", f"Whirlpool {wp_min} min at ~{temp}", how + f"Add {hops_txt}.", alert=True)
 
     pitch = recipe.yeast.pitch_temp_f
     if e.chiller == "plate":
