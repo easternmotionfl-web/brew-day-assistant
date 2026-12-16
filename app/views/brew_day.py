@@ -25,6 +25,33 @@ labels = list(files)
 default = next((i for i, k in enumerate(labels) if files[k].stem == qp.get("recipe")), 0)
 choice = st.selectbox("Recipe", labels, index=default, key="recipe")
 recipe = load_recipe(files[choice])
+stem = files[choice].stem
+ours = qp.get("recipe") == stem   # URL settings belong to this recipe
+
+if recipe.whirlpool_min is not None:
+    with st.expander("Today's adjustments"):
+        c1, c2 = st.columns(2)
+        wp_min = c1.number_input("Whirlpool (min)", min_value=0, max_value=180, step=5,
+                                 value=int(float(qp["wp_min"])) if ours and "wp_min" in qp else int(recipe.whirlpool_min),
+                                 key=f"wp_min_{stem}")
+        wp_temp = c2.number_input("Whirlpool temp (°F)", min_value=100, max_value=212, step=1,
+                                  value=int(float(qp["wp_temp"])) if ours and "wp_temp" in qp
+                                  else int(recipe.whirlpool_temp_f),
+                                  key=f"wp_temp_{stem}")
+        st.caption(f"Recipe: {recipe.whirlpool_min:g} min at {recipe.whirlpool_temp_f:g}°F. "
+                   "Changes apply to today's plan only; the recipe file stays as it is.")
+    changed = wp_min != recipe.whirlpool_min or wp_temp != recipe.whirlpool_temp_f
+    if changed:
+        qp["recipe"] = stem
+        qp["wp_min"], qp["wp_temp"] = str(wp_min), str(wp_temp)
+    else:
+        for k in ("wp_min", "wp_temp"):
+            if k in qp:
+                del qp[k]
+    if "brew_timer" in st.session_state and ours:
+        st.session_state["brew_timer"] = dict(qp)
+    recipe = recipe.with_whirlpool(minutes=wp_min, temp_f=wp_temp)
+
 steps = build_plan(recipe)
 w = recipe.water()
 

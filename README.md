@@ -41,7 +41,7 @@ flowchart LR
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev,warehouse,app]"
-make test             # 124 pytest tests
+make test             # 127 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
@@ -76,6 +76,8 @@ Style:   vs BA American-Style Pale Ale: heads-up, OG above 1.044-1.050; ABV abov
  4:15    Chill to 64°F [20 min]
           Cooling water on, then pump wort through the chiller straight into the fermenter. Throttle the wort valve to hit temp on the way out. 72°F water only gets you to ~76°F: finish by recirculating ice water through the chiller, or let the fermenter drop to 64°F in your fermentation chamber before pitching.
 ```
+
+The whirlpool runs at 170°F unless the recipe sets `whirlpool_temp_f` under `[recipe]` (e.g. `whirlpool_temp_f = 185`; a hotter stand pulls more bitterness).
 
 ### Style guides
 
@@ -149,7 +151,7 @@ Streamlit prints a **Network URL**; open it on your phone (same Wi-Fi) and add i
 
 - **Home:** what's fermenting (day, OG, latest gravity, attenuation, ready-to-keg status), what's on tap, and what to brew next from `recommend`.
 - **Log entry** (below).
-- **Brew day:** pick a recipe from `recipes/` (or your own in `recipes_private/`, git-ignored), tap Start, and follow a running clock with the current step, a countdown to the next hop addition or alert, and the full checklist in real clock times. The start time is kept in the page URL and the session, so locking the phone, reloading or switching screens doesn't lose it; ±5 min nudges it if you started late.
+- **Brew day:** pick a recipe from `recipes/` (or your own in `recipes_private/`, git-ignored), tap Start, and follow a running clock with the current step, a countdown to the next hop addition or alert, and the full checklist in real clock times. The start time is kept in the page URL and the session, so locking the phone, reloading or switching screens doesn't lose it; ±5 min nudges it if you started late. Under **Today's adjustments** you can change the whirlpool time and temperature for this brew day only; the plan and clock shift to match and the recipe file stays as it is.
 
 On **Log entry**, pick the batch, tap what happened (Gravity, Dry hop, Addition, Temp, Transfer, Package, Note), fill in a field or two and save. The form:
 

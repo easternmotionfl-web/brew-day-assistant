@@ -101,3 +101,16 @@ def test_recipe_list_uses_recipe_names_with_your_own_first(tmp_path, monkeypatch
     monkeypatch.setattr(common, "RECIPE_DIRS", [ROOT / "recipes", tmp_path / "recipes_private"])
     labels = list(common.recipe_files())
     assert labels[0] == "My IPA" and "Citra Pale Ale (sample)" in labels
+
+
+def test_brew_day_whirlpool_adjustment_updates_plan_and_url(seeds):
+    at = _app().run()
+    at.switch_page("views/brew_day.py").run()
+    wp = [n for n in at.number_input if n.key.startswith("wp_min_")][0]
+    temp = [n for n in at.number_input if n.key.startswith("wp_temp_")][0]
+    wp.set_value(40)
+    temp.set_value(185)
+    at.run()
+    assert not at.exception
+    assert at.query_params["wp_min"] == ["40"] or at.query_params["wp_min"] == "40"
+    assert any("Whirlpool 40 min at ~185°F" in m.value for m in at.markdown)
