@@ -31,7 +31,7 @@ flowchart LR
 | `equipment/*.toml` | Reusable equipment profiles: volumes, losses, heat-up times, chiller type, pump, hop basket |
 | `src/brewday/reference.py` | Yeast and hop reference specs: attenuation and temperature ranges per strain, alpha range and flavor families per hop variety |
 | `src/brewday/logbook.py` | Saves log entries: validates them like the warehouse tests, appends to `batch_log.csv`, and (when you tick the box) updates the batch's OG/FG, keg date or hop schedule |
-| `app/streamlit_app.py` | Phone-friendly log-entry app (Streamlit) on top of `logbook` and `history` |
+| `app/` | Phone-friendly Streamlit app: Home, Log entry, Brew day (timer over `plan.build_plan`), on top of `logbook` and `history` |
 | `src/brewday/history.py` | Loads your batch log; fermentation timeline per batch (days numbered from brew day, attenuation so far, stable-gravity check) |
 | `src/brewday/recommend.py` | Rebrew picks, new styles in your best-rated family, best-performing hops plus an untried hop with a similar flavor profile, yeast that finished short of spec, process fixes mined from tasting notes, efficiency drift |
 | `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 79 data tests, semantic models + 12 metrics |
@@ -41,7 +41,7 @@ flowchart LR
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev,warehouse,app]"
-make test             # 118 pytest tests
+make test             # 123 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
@@ -145,7 +145,13 @@ With no argument it shows your latest batch; pass a batch id or part of its name
 make app DATA=private
 ```
 
-Streamlit prints a **Network URL**; open it on your phone (same Wi-Fi) and add it to your home screen. Pick the batch, tap what happened (Gravity, Dry hop, Addition, Temp, Transfer, Package, Note), fill in a field or two and save. The form:
+Streamlit prints a **Network URL**; open it on your phone (same Wi-Fi) and add it to your home screen. Three screens:
+
+- **Home:** what's fermenting (day, OG, latest gravity, attenuation, ready-to-keg status), what's on tap, and what to brew next from `recommend`.
+- **Log entry** (below).
+- **Brew day:** pick a recipe from `recipes/` (or your own in `recipes_private/`, git-ignored), tap Start, and follow a running clock with the current step, a countdown to the next hop addition or alert, and the full checklist in real clock times. The start time is kept in the page URL and the session, so locking the phone, reloading or switching screens doesn't lose it; ±5 min nudges it if you started late.
+
+On **Log entry**, pick the batch, tap what happened (Gravity, Dry hop, Addition, Temp, Transfer, Package, Note), fill in a field or two and save. The form:
 
 - checks the entry the same way the warehouse tests do (plausible gravity, nothing before brew day, an item for dry hops and additions);
 - stamps the time, so same-day entries stay in order;
@@ -338,7 +344,8 @@ cd warehouse && mf query --metrics avg_overall_score,cost_per_pint --group-by ba
 ## Roadmap
 
 - [x] Phone-friendly log entry (`make app`)
-- [ ] Brew-day mode in the app: live timers and one-tap logging of actuals
+- [x] Brew-day mode in the app: running clock, current step, next-alert countdown
+- [ ] Create a new batch from the app on brew day (then log actuals straight into it)
 - [ ] Import from BeerXML / Brewfather / BeerSmith exports
 - [ ] LLM layer: turn the rules-based findings + semantic-layer metrics into a full recipe suggestion
 - [ ] Water chemistry (mash pH, salt additions)

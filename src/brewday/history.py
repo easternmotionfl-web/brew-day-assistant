@@ -145,6 +145,17 @@ class Batch:
         return days
 
     @property
+    def stage(self) -> str:
+        """Where the batch is: fermenting, fg logged (confirm it), ready to keg, or packaged."""
+        if self.volume_packaged_gal is not None:
+            return "packaged"
+        if self.gravity_stable:
+            return "ready to keg"
+        if self.actual_fg is not None:
+            return "fg logged"
+        return "fermenting"
+
+    @property
     def latest_gravity(self) -> float | None:
         """Most recent fermentation reading (fct_batches.latest_gravity)."""
         readings = [day.gravity for day in self.timeline() if day.gravity is not None]

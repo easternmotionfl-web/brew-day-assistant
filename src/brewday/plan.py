@@ -165,6 +165,28 @@ def build_plan(recipe: Recipe) -> list[Step]:
     return sorted(tl.steps, key=lambda s: (s.start_min, not s.alert))
 
 
+@dataclass
+class Progress:
+    """Where a running brew day is, `elapsed_min` after you hit Start."""
+    current: Step | None        # the timed step you're in (None before start or after the last step)
+    next_alert: Step | None     # the next ⏰ you shouldn't miss
+    next_alert_in_min: float | None
+    done: list[bool]            # per step: its time has passed
+    finished: bool
+
+
+def progress(steps: list[Step], elapsed_min: float) -> Progress:
+    """Current step, next alert and countdown for a brew-day timer (steps from build_plan)."""
+    timed = [s for s in steps if s.duration_min > 0]
+    current = next((s for s in reversed(timed) if s.start_min <= elapsed_min < s.start_min + s.duration_min), None)
+    upcoming = [s for s in steps if s.alert and s.start_min > elapsed_min]
+    nxt = upcoming[0] if upcoming else None
+    end = max((s.start_min + s.duration_min for s in steps), default=0)
+    done = [s.start_min + s.duration_min <= elapsed_min if s.duration_min else s.start_min <= elapsed_min
+            for s in steps]
+    return Progress(current, nxt, (nxt.start_min - elapsed_min) if nxt else None, done, elapsed_min >= end)
+
+
 def after_brew_day(recipe: Recipe) -> list[str]:
     """Reminders for the days after brew day (dry hop, packaging)."""
     out = []
