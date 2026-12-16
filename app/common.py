@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import tomllib
 from pathlib import Path
 
 from brewday.cli import DEFAULT_SEEDS, default_history_dir
@@ -44,9 +45,14 @@ def status_line(b) -> str:
 
 
 def recipe_files() -> dict[str, Path]:
-    """Recipe label -> TOML path, sample recipes and your own."""
+    """Recipe label -> TOML path: your own recipes (recipes_private/) first, then the samples."""
     out = {}
-    for d in RECIPE_DIRS:
+    for d in reversed(RECIPE_DIRS):
         for p in sorted(d.glob("*.toml")) if d.exists() else []:
-            out[p.stem.replace("_", " ").title() + (" (yours)" if d.name == "recipes_private" else "")] = p
+            try:
+                with open(p, "rb") as fh:
+                    name = tomllib.load(fh)["recipe"]["name"]
+            except (OSError, KeyError, tomllib.TOMLDecodeError):
+                name = p.stem.replace("_", " ")
+            out[name + ("" if d.name == "recipes_private" else " (sample)")] = p
     return out
