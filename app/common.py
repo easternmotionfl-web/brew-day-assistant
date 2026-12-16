@@ -20,8 +20,17 @@ def data_dir() -> tuple[Path, bool]:
     writable = seeds.resolve() != DEFAULT_SEEDS.resolve() or os.environ.get("BREWDAY_APP_WRITE") == "1"
     return seeds, writable
 
-# Sample recipes ship in recipes/; your own go in recipes_private/ (git-ignored).
-RECIPE_DIRS = [ROOT / "recipes", ROOT / "recipes_private"]
+EQUIPMENT_DIR = ROOT / "equipment"
+
+
+def private_recipe_dir() -> Path:
+    """Your own recipes (git-ignored). BREWDAY_RECIPES_DIR overrides it (used by the tests)."""
+    return Path(os.environ.get("BREWDAY_RECIPES_DIR", ROOT / "recipes_private"))
+
+
+def recipe_dirs() -> list[Path]:
+    """Sample recipes ship in recipes/; your own go in recipes_private/."""
+    return [ROOT / "recipes", private_recipe_dir()]
 
 STAGE_LABELS = {"fermenting": "Fermenting", "fg logged": "FG logged, confirm it",
                 "ready to keg": "Ready to keg", "packaged": "On tap"}
@@ -47,12 +56,13 @@ def status_line(b) -> str:
 def recipe_files() -> dict[str, Path]:
     """Recipe label -> TOML path: your own recipes (recipes_private/) first, then the samples."""
     out = {}
-    for d in reversed(RECIPE_DIRS):
+    private = private_recipe_dir()
+    for d in reversed(recipe_dirs()):
         for p in sorted(d.glob("*.toml")) if d.exists() else []:
             try:
                 with open(p, "rb") as fh:
                     name = tomllib.load(fh)["recipe"]["name"]
             except (OSError, KeyError, tomllib.TOMLDecodeError):
                 name = p.stem.replace("_", " ")
-            out[name + ("" if d.name == "recipes_private" else " (sample)")] = p
+            out[name + ("" if d == private else " (sample)")] = p
     return out

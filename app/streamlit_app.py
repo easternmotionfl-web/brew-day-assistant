@@ -25,5 +25,6 @@ page = st.navigation([
     st.Page("views/home.py", title="Home", icon=":material/home:", default=True),
     st.Page("views/log.py", title="Log entry", icon=":material/edit_note:"),
     st.Page("views/brew_day.py", title="Brew day", icon=":material/timer:"),
+    st.Page("views/recipes.py", title="Recipes", icon=":material/menu_book:"),
 ], position="top")
 page.run()

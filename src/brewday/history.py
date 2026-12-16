@@ -115,6 +115,7 @@ class Batch:
     batch_size_gal: float | None = None
     color_bill: list[tuple[float, float]] = field(default_factory=list)  # (lbs, lovibond)
     fermentables: list[tuple[float, float, bool]] = field(default_factory=list)
+    fermentable_names: list[str] = field(default_factory=list)
     scores: list[dict] = field(default_factory=list)
     log: list[LogEntry] = field(default_factory=list)
 
@@ -271,11 +272,13 @@ def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR
             minutes=float(row["minutes"] or 0), alpha_is_estimated=not logged and alpha is not None))
 
     ferms = defaultdict(list)
+    ferm_names = defaultdict(list)
     colors = defaultdict(list)
     for row in _read(seed_dir / "batch_fermentables.csv"):
         ferms[int(row["batch_id"])].append(
             (float(row["lbs"]), float(row["ppg"]), row["is_mashed"].strip().lower() == "true"))
         colors[int(row["batch_id"])].append((float(row["lbs"]), float(row["lovibond"])))
+        ferm_names[int(row["batch_id"])].append(row["fermentable"].strip())
 
     scores = defaultdict(list)
     for row in _read(seed_dir / "tastings.csv"):
@@ -326,6 +329,7 @@ def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR
             batch_size_gal=float(row["batch_size_gal"]) if row.get("batch_size_gal") else None,
             color_bill=colors[bid],
             fermentables=ferms[bid],
+            fermentable_names=ferm_names[bid],
             scores=scores[bid],
             log=logs[bid],
         ))

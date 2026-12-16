@@ -65,22 +65,22 @@ if start_ts is None:
     total = max(s.start_min + s.duration_min for s in steps)
     st.write(f"About {total // 60} h {total % 60:02d} min from heating water to pitching yeast.")
     st.markdown("\n".join(f"- `+{s.clock}` {s.title}{' ⏰' if s.alert else ''}" for s in steps))
-    if st.button("Start brew day", type="primary", use_container_width=True, key="start"):
+    if st.button("Start brew day", type="primary", width="stretch", key="start"):
         qp["recipe"] = files[choice].stem
         qp["start"] = str(int(time.time()))
         st.session_state["brew_timer"] = dict(qp)
         st.rerun()
 else:
     c1, c2, c3 = st.columns(3)
-    if c1.button("−5 min", use_container_width=True, key="back5"):
+    if c1.button("−5 min", width="stretch", key="back5"):
         qp["start"] = str(int(start_ts + 300))
         st.session_state["brew_timer"] = dict(qp)
         st.rerun()
-    if c2.button("+5 min", use_container_width=True, key="fwd5"):
+    if c2.button("+5 min", width="stretch", key="fwd5"):
         qp["start"] = str(int(start_ts - 300))
         st.session_state["brew_timer"] = dict(qp)
         st.rerun()
-    if c3.button("Reset", use_container_width=True, key="reset"):
+    if c3.button("Reset", width="stretch", key="reset"):
         del qp["start"]
         st.session_state.pop("brew_timer", None)
         st.rerun()

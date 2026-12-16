@@ -98,7 +98,7 @@ def test_recipe_list_uses_recipe_names_with_your_own_first(tmp_path, monkeypatch
     import common
     (tmp_path / "recipes_private").mkdir()
     (tmp_path / "recipes_private" / "my_ipa.toml").write_text('[recipe]\nname = "My IPA"\n')
-    monkeypatch.setattr(common, "RECIPE_DIRS", [ROOT / "recipes", tmp_path / "recipes_private"])
+    monkeypatch.setenv("BREWDAY_RECIPES_DIR", str(tmp_path / "recipes_private"))
     labels = list(common.recipe_files())
     assert labels[0] == "My IPA" and "Citra Pale Ale (sample)" in labels
 
@@ -114,3 +114,50 @@ def test_brew_day_whirlpool_adjustment_updates_plan_and_url(seeds):
     assert not at.exception
     assert at.query_params["wp_min"] == ["40"] or at.query_params["wp_min"] == "40"
     assert any("Whirlpool 40 min at ~185°F" in m.value for m in at.markdown)
+
+
+def test_recipe_builder_drafts_and_saves_a_recipe(seeds, tmp_path, monkeypatch):
+    monkeypatch.setenv("BREWDAY_RECIPES_DIR", str(tmp_path / "mine"))
+    at = _app().run()
+    at.switch_page("views/recipes.py").run()
+    at.selectbox(key="rb_style").select("American Pale Ale").run()
+    assert not at.exception
+    at.button[0].click().run()                      # Build draft
+    assert not at.exception
+    assert {m.label for m in at.metric} == {"OG", "FG", "ABV", "IBU", "SRM"}
+    at.button(key="rb_save").click().run()
+    assert not at.exception
+    saved = tmp_path / "mine" / "my_american_pale_ale.toml"
+    assert saved.exists()
+    from brewday.recipe import load_recipe
+    assert load_recipe(saved).style == "American Pale Ale"
+
+
+def test_recipe_builder_is_download_only_on_sample_data(monkeypatch, tmp_path):
+    monkeypatch.delenv("BREWDAY_SEEDS", raising=False)
+    monkeypatch.setenv("BREWDAY_RECIPES_DIR", str(tmp_path / "mine"))
+    at = _app().run()
+    at.switch_page("views/recipes.py").run()
+    at.button[0].click().run()
+    assert not at.exception
+    assert any("Demo mode" in i.value for i in at.info)
+    assert not (tmp_path / "mine").exists()
+
+
+def test_opened_recipe_saves_back_to_its_own_file(seeds, tmp_path, monkeypatch):
+    mine = tmp_path / "mine"
+    mine.mkdir()
+    (mine / "house_pale.toml").write_text((ROOT / "recipes" / "citra_pale_ale.toml").read_text()
+                                          .replace('name = "Citra Pale Ale"', 'name = "House Pale"'))
+    monkeypatch.setenv("BREWDAY_RECIPES_DIR", str(mine))
+    at = _app().run()
+    at.switch_page("views/recipes.py").run()
+    at.button_group(key="rb_mode").set_value("One of my recipes").run()
+    at.selectbox(key="rb_pick").select("House Pale").run()
+    at.button(key="rb_open").click().run()
+    assert not at.exception
+    at.checkbox[0].check().run()                    # replace the existing file
+    at.button(key="rb_save").click().run()
+    assert sorted(p.name for p in mine.iterdir()) == ["house_pale.toml"]
+    from brewday.recipe import load_recipe
+    assert load_recipe(mine / "house_pale.toml").name == "House Pale"

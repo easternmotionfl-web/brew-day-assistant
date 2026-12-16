@@ -29,7 +29,7 @@ for b in reversed(in_progress):
         att = readings[-1].attenuation_so_far_pct if readings else None
         c3.metric("Attenuation", f"{att:.0f}%" if att is not None else "—")
         st.write(status_line(b))
-        if st.button("Log entry", key=f"log_{b.batch_id}", type="primary", use_container_width=True):
+        if st.button("Log entry", key=f"log_{b.batch_id}", type="primary", width="stretch"):
             st.session_state["preselect_batch"] = b.batch_id
             st.switch_page("views/log.py")
 if not in_progress:

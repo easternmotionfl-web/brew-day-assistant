@@ -152,4 +152,33 @@ seeds:
         wallbrew_substitutes: varchar
         spec_sources: varchar
         source_url: varchar
-
+  - name: fermentables
+    description: >
+      Reference malts, adjuncts and sugars (seeds_reference/, public): category, extract (ppg),
+      color (°L), whether it's mashed, a typical max share of the grist, and a one-line flavor note
+      (our own wording). Used by the recipe builder.
+    config:
+      column_types:
+        ppg: double
+        lovibond: double
+        max_pct: double
+  - name: style_grists
+    description: Typical starting grain bill per style, % of grist by weight (sums to 100 per style). Recipe builder.
+    config:
+      column_types:
+        pct: double
+  - name: style_profiles
+    description: >
+      Process values per style for the recipe builder: mash temp, boil length, fermentation temp,
+      carbonation, late / whirlpool / dry-hop amounts per gallon, dry-hop day and a short brewing tip.
+    config:
+      column_types:
+        mash_temp_f: double
+        boil_min: double
+        ferment_temp_f: double
+        carb_volumes: double
+        late_oz_per_gal: double
+        whirlpool_oz_per_gal: double
+        whirlpool_min: double
+        dry_hop_oz_per_gal: double
+        dry_hop_day: double
