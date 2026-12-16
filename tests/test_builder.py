@@ -50,10 +50,21 @@ def test_draft_hits_target_gravity_and_bitterness(style):
     assert r.style == style and r.fermentables and r.yeast.name
 
 
-def test_draft_adjusts_color_into_the_style_range():
-    brief, d = draft("American Stout")
+def test_draft_lands_in_the_style_color_range():
+    brief, d = draft("American Stout")            # BJCP 30-40 when present locally, else BA 40+
     lo, hi = brief.guide.ranges["SRM"]
     assert (lo or 0) <= d.recipe.target_srm <= (hi or 99)
+
+
+def test_draft_adjusts_color_malts_toward_the_target():
+    from dataclasses import replace
+    brief = style_brief("American Stout", Y, H, (), F)
+    narrow = replace(brief.guide, ranges={**brief.guide.ranges, "SRM": (25.0, 30.0)})
+    brief = replace(brief, guide=narrow, targets={**brief.targets, "SRM": 27.5})
+    d = draft_recipe(brief, name="x", batch_size_gal=5.0, equipment=EQ, efficiency=0.6,
+                     fermentables=F, hops=H, yeasts=Y)
+    assert 25 <= d.recipe.target_srm <= 30
+    assert d.recipe.target_og == pytest.approx(brief.targets["OG"], abs=0.002)   # gravity still on target
     assert any(n.startswith("Color:") for n in d.notes)
 
 
