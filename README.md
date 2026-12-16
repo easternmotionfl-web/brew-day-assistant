@@ -31,17 +31,18 @@ flowchart LR
 | `equipment/*.toml` | Reusable equipment profiles: volumes, losses, heat-up times, chiller type, pump, hop basket |
 | `src/brewday/reference.py` | Yeast and hop reference specs: attenuation and temperature ranges per strain, alpha range and flavor families per hop variety |
 | `src/brewday/logbook.py` | Saves log entries: validates them like the warehouse tests, appends to `batch_log.csv`, and (when you tick the box) updates the batch's OG/FG, keg date or hop schedule |
-| `app/` | Phone-friendly Streamlit app: Home, Log entry, Brew day (timer over `plan.build_plan`), on top of `logbook` and `history` |
+| `src/brewday/builder.py` | Recipe builder: style targets and process values, ingredient recommendations ranked with your history, a first draft that hits the style on your measured efficiency, TOML writer |
+| `app/` | Phone-friendly Streamlit app: Home, Log entry, Brew day (timer over `plan.build_plan`), Recipes (builder), on top of `logbook`, `history` and `builder` |
 | `src/brewday/history.py` | Loads your batch log; fermentation timeline per batch (days numbered from brew day, attenuation so far, stable-gravity check) |
 | `src/brewday/recommend.py` | Rebrew picks, new styles in your best-rated family, best-performing hops plus an untried hop with a similar flavor profile, yeast that finished short of spec, process fixes mined from tasting notes, efficiency drift |
-| `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 79 data tests, semantic models + 12 metrics |
+| `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 80 data tests, semantic models + 12 metrics |
 
 ## Quick start
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev,warehouse,app]"
-make test             # 127 pytest tests
+make test             # 148 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
@@ -152,6 +153,12 @@ Streamlit prints a **Network URL**; open it on your phone (same Wi-Fi) and add i
 - **Home:** what's fermenting (day, OG, latest gravity, attenuation, ready-to-keg status), what's on tap, and what to brew next from `recommend`.
 - **Log entry** (below).
 - **Brew day:** pick a recipe from `recipes/` (or your own in `recipes_private/`, git-ignored), tap Start, and follow a running clock with the current step, a countdown to the next hop addition or alert, and the full checklist in real clock times. The start time is kept in the page URL and the session, so locking the phone, reloading or switching screens doesn't lose it; ±5 min nudges it if you started late. Under **Today's adjustments** you can change the whirlpool time and temperature for this brew day only; the plan and clock shift to match and the recipe file stays as it is.
+- **Recipes:** build a recipe from a style, or open one of yours to edit.
+  - Pick a style and you get its ranges (BJCP when you have it locally, else Brewers Association) with a target for each, the style's process values (mash temperature, boil, fermentation temperature, carbonation) and a brewing tip.
+  - Recommended fermentables, yeasts and hops, each labeled **Proven for you** (brewed in this style and rated 4+), **Traditional** or **Worth a try**, with a reason. Things you've already brewed in the style come first.
+  - **Build draft** scales the style's typical grain bill to the target OG on your *measured* efficiency, adjusts the color malts toward the style's SRM, sizes the bittering hops (one or several, sharing the bitterness evenly) to the target IBU and adds late, whirlpool and dry hops by the style's amounts per gallon. It also flags an expected FG outside the style.
+  - Everything stays editable (grain and hop tables, yeast, mash, boil, whirlpool temp), and OG, FG, ABV, IBU and SRM update live against the style's ranges, along with the water you'll need.
+  - **Save** writes the recipe to `recipes_private/` (it shows up in Brew day right away); **Download** gives you the `.toml`. On the sample data it's download-only.
 
 On **Log entry**, pick the batch, tap what happened (Gravity, Dry hop, Addition, Temp, Transfer, Package, Note), fill in a field or two and save. The form:
 
@@ -281,13 +288,16 @@ How to fill in `batch_log`:
 
 Pre-boil readings show in the timeline but don't count as fermentation readings. A dry hop should also be in `batch_hops` (that's the schedule the hop marts use); a warning flags any that aren't. Several entries on one day are fine.
 
-Two reference tables in `warehouse/seeds_reference/` are public and load with either dataset:
+These reference tables in `warehouse/seeds_reference/` are public and load with either dataset:
 
 | Seed | Grain | Key columns |
 |---|---|---|
 | `yeasts` | one row per strain | lab, dry/liquid, family, attenuation range, temperature range, flocculation, alcohol tolerance (manufacturer data sheets), recommended styles, also-try styles |
 | `hop_varieties` | one row per curated variety (19) | purpose, typical alpha range, flavor families, recommended and also-try styles, lineage, profile, usage notes, substitutes, pairings, storage (alpha kept after 6 months) and sources |
 | `hop_specs` | one row per variety (220) | country, alpha/beta/oil/cohumulone ranges as published by growers, aroma tags, 9-axis aroma scores (0-5), Wall Brew substitutes, source link |
+| `fermentables` | one row per malt, adjunct or sugar (32) | category, extract (ppg), color (°L), mashed?, typical max share of the grist, flavor note |
+| `style_grists` | one row per style and fermentable | typical starting grain bill, % by weight (sums to 100 per style) |
+| `style_profiles` | one row per style | mash temp, boil, fermentation temp, carbonation, late / whirlpool / dry-hop oz per gallon, dry-hop day, brewing tip |
 | `styles` | one row per style | style family. The shared style vocabulary for `batches.style`, the recommender's style catalog, and every `recommended_styles` list |
 
 They add four things downstream:
@@ -347,7 +357,9 @@ cd warehouse && mf query --metrics avg_overall_score,cost_per_pint --group-by ba
 
 - [x] Phone-friendly log entry (`make app`)
 - [x] Brew-day mode in the app: running clock, current step, next-alert countdown
+- [x] Recipe builder with style targets and recommendations
 - [ ] Create a new batch from the app on brew day (then log actuals straight into it)
+- [ ] Import BeerXML recipes (Brewfather, BeerSmith, Brewer's Friend)
 - [ ] Import from BeerXML / Brewfather / BeerSmith exports
 - [ ] LLM layer: turn the rules-based findings + semantic-layer metrics into a full recipe suggestion
 - [ ] Water chemistry (mash pH, salt additions)

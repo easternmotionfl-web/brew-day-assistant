@@ -115,7 +115,7 @@ errors, warnings = logbook.validate(entry, SEEDS, hop_names)
 for w in warnings:
     st.warning(w)
 
-if st.button("Save entry", type="primary", use_container_width=True, key="save"):
+if st.button("Save entry", type="primary", width="stretch", key="save"):
     if errors:
         for e in errors:
             st.error(e)

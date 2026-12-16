@@ -15,7 +15,7 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 warehouse = ["dbt-core>=1.9", "dbt-duckdb>=1.9", "dbt-metricflow>=0.7"]
-app = ["streamlit>=1.45"]
+app = ["streamlit>=1.50"]
 
 [project.scripts]
 brewday = "brewday.cli:main"

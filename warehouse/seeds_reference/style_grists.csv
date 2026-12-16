@@ -1,0 +1,150 @@
+style,fermentable,pct
+American Pale Ale,2-Row Pale Malt,88
+American Pale Ale,Crystal 40,7
+American Pale Ale,Carapils,5
+American IPA,2-Row Pale Malt,90
+American IPA,Crystal 40,5
+American IPA,Carapils,5
+Hazy IPA,2-Row Pale Malt,75
+Hazy IPA,Flaked Oats,10
+Hazy IPA,White Wheat Malt,10
+Hazy IPA,Carapils,5
+West Coast IPA,2-Row Pale Malt,90
+West Coast IPA,Carapils,3
+West Coast IPA,Crystal 40,2
+West Coast IPA,Corn Sugar,5
+Session IPA,2-Row Pale Malt,82
+Session IPA,Flaked Oats,8
+Session IPA,Carapils,5
+Session IPA,Crystal 40,5
+Double IPA,2-Row Pale Malt,88
+Double IPA,Carapils,4
+Double IPA,Corn Sugar,8
+English IPA,Maris Otter,90
+English IPA,Crystal 60,5
+English IPA,Biscuit Malt,5
+Irish Stout,Maris Otter,70
+Irish Stout,Flaked Barley,20
+Irish Stout,Roasted Barley,10
+American Porter,2-Row Pale Malt,78
+American Porter,Crystal 60,8
+American Porter,Chocolate Malt,8
+American Porter,Munich Malt,4
+American Porter,Black Patent Malt,2
+Oatmeal Stout,Maris Otter,72
+Oatmeal Stout,Flaked Oats,10
+Oatmeal Stout,Chocolate Malt,7
+Oatmeal Stout,Crystal 60,6
+Oatmeal Stout,Roasted Barley,5
+Brown Ale,Maris Otter,82
+Brown Ale,Crystal 60,7
+Brown Ale,Biscuit Malt,7
+Brown Ale,Chocolate Malt,4
+Schwarzbier,Pilsner Malt,50
+Schwarzbier,Munich Malt,43
+Schwarzbier,Carafa II,5
+Schwarzbier,Crystal 60,2
+American Stout,2-Row Pale Malt,78
+American Stout,Roasted Barley,6
+American Stout,Chocolate Malt,6
+American Stout,Crystal 60,6
+American Stout,Flaked Oats,4
+Imperial Stout,2-Row Pale Malt,76
+Imperial Stout,Chocolate Malt,6
+Imperial Stout,Roasted Barley,6
+Imperial Stout,Flaked Oats,5
+Imperial Stout,Crystal 120,4
+Imperial Stout,Black Patent Malt,3
+Sweet Stout,Maris Otter,70
+Sweet Stout,Lactose,10
+Sweet Stout,Chocolate Malt,8
+Sweet Stout,Crystal 60,7
+Sweet Stout,Roasted Barley,5
+English Porter,Maris Otter,80
+English Porter,Crystal 60,8
+English Porter,Chocolate Malt,8
+English Porter,Biscuit Malt,4
+Czech Pilsner,Pilsner Malt,97
+Czech Pilsner,Carapils,3
+German Pils,Pilsner Malt,98
+German Pils,Carapils,2
+Helles,Pilsner Malt,92
+Helles,Munich Malt,6
+Helles,Carapils,2
+Vienna Lager,Vienna Malt,70
+Vienna Lager,Munich Malt,20
+Vienna Lager,Pilsner Malt,7
+Vienna Lager,Crystal 60,3
+Mexican Lager,Pilsner Malt,80
+Mexican Lager,Flaked Corn,18
+Mexican Lager,Carapils,2
+California Common,2-Row Pale Malt,87
+California Common,Crystal 60,10
+California Common,Victory Malt,3
+Belgian Blonde,Pilsner Malt,86
+Belgian Blonde,Table Sugar,10
+Belgian Blonde,Aromatic Malt,2
+Belgian Blonde,Carapils,2
+Saison,Pilsner Malt,80
+Saison,White Wheat Malt,10
+Saison,Table Sugar,10
+Belgian Dubbel,Pilsner Malt,74
+Belgian Dubbel,Belgian Candi Syrup (dark),10
+Belgian Dubbel,Munich Malt,8
+Belgian Dubbel,Aromatic Malt,4
+Belgian Dubbel,Special B,4
+Witbier,Pilsner Malt,50
+Witbier,Flaked Wheat,45
+Witbier,Flaked Oats,5
+Farmhouse Ale,Pilsner Malt,75
+Farmhouse Ale,Vienna Malt,10
+Farmhouse Ale,White Wheat Malt,10
+Farmhouse Ale,Flaked Oats,5
+Amber Ale,2-Row Pale Malt,80
+Amber Ale,Munich Malt,8
+Amber Ale,Crystal 60,8
+Amber Ale,Crystal 120,3
+Amber Ale,Chocolate Malt,1
+ESB,Maris Otter,90
+ESB,Crystal 60,7
+ESB,Biscuit Malt,3
+Scottish Export,Maris Otter,88
+Scottish Export,Crystal 60,6
+Scottish Export,Crystal 120,5
+Scottish Export,Roasted Barley,1
+Oktoberfest,Munich Malt,50
+Oktoberfest,Vienna Malt,30
+Oktoberfest,Pilsner Malt,15
+Oktoberfest,Melanoidin Malt,3
+Oktoberfest,Carapils,2
+Best Bitter,Maris Otter,90
+Best Bitter,Crystal 60,8
+Best Bitter,Biscuit Malt,2
+Irish Red Ale,Maris Otter,86
+Irish Red Ale,Crystal 60,6
+Irish Red Ale,Crystal 120,5
+Irish Red Ale,Roasted Barley,3
+Hefeweizen,White Wheat Malt,60
+Hefeweizen,Pilsner Malt,40
+American Wheat,2-Row Pale Malt,50
+American Wheat,White Wheat Malt,45
+American Wheat,Carapils,5
+Dunkelweizen,White Wheat Malt,55
+Dunkelweizen,Munich Malt,35
+Dunkelweizen,Crystal 60,7
+Dunkelweizen,Carafa II,3
+Weizenbock,White Wheat Malt,60
+Weizenbock,Munich Malt,32
+Weizenbock,Crystal 60,6
+Weizenbock,Carafa II,2
+Blonde Ale,2-Row Pale Malt,88
+Blonde Ale,Vienna Malt,7
+Blonde Ale,Carapils,5
+Cream Ale,2-Row Pale Malt,78
+Cream Ale,Flaked Corn,20
+Cream Ale,Carapils,2
+Gose,White Wheat Malt,50
+Gose,Pilsner Malt,47
+Gose,Acidulated Malt,3
+Berliner Weisse,Pilsner Malt,50
+Berliner Weisse,White Wheat Malt,50
