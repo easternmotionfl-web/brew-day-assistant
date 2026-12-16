@@ -1,4 +1,4 @@
-"""Smoke test of the Streamlit log-entry app (skipped without the `app` extra)."""
+"""Smoke tests of the Streamlit app (skipped without the `app` extra)."""
 import csv
 import shutil
 from pathlib import Path
@@ -11,22 +11,43 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = str(ROOT / "app" / "streamlit_app.py")
 
 
-def _app(monkeypatch, seeds):
-    monkeypatch.setenv("BREWDAY_SEEDS", str(seeds))
+@pytest.fixture
+def seeds(tmp_path, monkeypatch):
+    for f in (ROOT / "warehouse" / "seeds").glob("*.csv"):
+        shutil.copy(f, tmp_path / f.name)
+    monkeypatch.setenv("BREWDAY_SEEDS", str(tmp_path))
+    return tmp_path
+
+
+def _app():
     return st_testing.AppTest.from_file(APP, default_timeout=30)
 
 
-def test_app_saves_a_gravity_reading(monkeypatch, tmp_path):
-    for f in (ROOT / "warehouse" / "seeds").glob("*.csv"):
-        shutil.copy(f, tmp_path / f.name)
-    at = _app(monkeypatch, tmp_path).run()
+def test_home_shows_what_is_fermenting_and_on_tap(seeds):
+    at = _app().run()
+    assert not at.exception
+    text = " ".join(m.value for m in at.markdown)
+    assert "Oatmeal Stout" in " ".join(h.value for h in at.subheader)
+    assert "On tap" in text and "Brew next" in text
+
+
+def test_home_log_button_opens_the_form_on_that_batch(seeds):
+    at = _app().run()
+    at.button(key="log_14").click().run()
+    assert not at.exception
+    assert at.selectbox(key="batch").value.startswith("#14 ")
+
+
+def test_log_entry_saves_a_gravity_reading(seeds):
+    at = _app().run()
+    at.switch_page("views/log.py").run()
     assert not at.exception
     assert at.selectbox(key="batch").value.startswith("#14 ")
     at.number_input(key="gravity").set_value(1.015)
     at.text_area(key="notes").input("From the app test")
     at.button(key="save").click().run()
     assert not at.exception
-    with open(tmp_path / "batch_log.csv", newline="") as fh:
+    with open(seeds / "batch_log.csv", newline="") as fh:
         last = list(csv.DictReader(fh))[-1]
     assert (last["batch_id"], last["entry_type"], last["gravity"], last["notes"]) == \
         ("14", "gravity", "1.015", "From the app test")
@@ -36,8 +57,36 @@ def test_app_saves_a_gravity_reading(monkeypatch, tmp_path):
 def test_sample_data_is_read_only(monkeypatch):
     monkeypatch.delenv("BREWDAY_SEEDS", raising=False)
     before = (ROOT / "warehouse" / "seeds" / "batch_log.csv").read_text()
-    at = st_testing.AppTest.from_file(APP, default_timeout=30).run()
+    at = _app().run()
+    at.switch_page("views/log.py").run()
     assert "Demo mode" in at.info[0].value
     at.button(key="save").click().run()
     assert not at.exception
     assert (ROOT / "warehouse" / "seeds" / "batch_log.csv").read_text() == before
+
+
+def test_brew_day_timer_starts_and_survives_reload(seeds):
+    at = _app().run()
+    at.switch_page("views/brew_day.py").run()
+    assert not at.exception
+    at.button(key="start").click().run()
+    assert not at.exception
+    assert "start" in at.query_params
+    params = dict(at.query_params)
+    again = _app()
+    again.query_params.update(params)
+    again.run()
+    again.switch_page("views/brew_day.py").run()
+    assert not again.exception
+    assert any("since start" in m.value for m in again.markdown)
+
+
+def test_brew_day_timer_survives_switching_screens(seeds):
+    at = _app().run()
+    at.switch_page("views/brew_day.py").run()
+    at.button(key="start").click().run()
+    at.switch_page("views/home.py").run()
+    at.query_params.clear()
+    at.switch_page("views/brew_day.py").run()
+    assert not at.exception
+    assert any("since start" in m.value for m in at.markdown)

@@ -15,3 +15,5 @@ warehouse/.user.yml
 warehouse/seeds_private/
 # BJCP style data: fetched locally for personal educational use, not redistributed
 warehouse/seeds_bjcp/
+# Your own recipes (TOML) for brew day mode; the repo ships sample recipes in recipes/
+recipes_private/

@@ -1,0 +1,52 @@
+"""Shared bits for the app's screens: where the data lives, whether we may write, small helpers."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from brewday.cli import DEFAULT_SEEDS, default_history_dir
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def data_dir() -> tuple[Path, bool]:
+    """(seed folder, may we write to it). Sample data is a read-only demo unless BREWDAY_APP_WRITE=1.
+
+    Read on every run (not at import) so the folder follows BREWDAY_SEEDS.
+    """
+    seeds = default_history_dir()
+    writable = seeds.resolve() != DEFAULT_SEEDS.resolve() or os.environ.get("BREWDAY_APP_WRITE") == "1"
+    return seeds, writable
+
+# Sample recipes ship in recipes/; your own go in recipes_private/ (git-ignored).
+RECIPE_DIRS = [ROOT / "recipes", ROOT / "recipes_private"]
+
+STAGE_LABELS = {"fermenting": "Fermenting", "fg logged": "FG logged, confirm it",
+                "ready to keg": "Ready to keg", "packaged": "On tap"}
+
+
+def status_line(b) -> str:
+    """Where fermentation stands, from the log (same rules as `brewday log`)."""
+    days = [d for d in b.timeline() if d.gravity is not None]
+    if b.stage == "packaged":
+        return f"Packaged at {b.actual_fg:.3f}." if b.actual_fg else "Packaged."
+    if not days:
+        return "No gravity readings yet."
+    last = days[-1]
+    att = f", {last.attenuation_so_far_pct:.0f}% attenuated" if last.attenuation_so_far_pct is not None else ""
+    if last.is_stable:
+        return f"Stable at {last.gravity:.3f}{att}: ready to keg."
+    if b.actual_fg is not None:
+        return (f"FG {b.actual_fg:.3f} logged {last.log_date:%m/%d}{att}. "
+                "One more matching reading confirms it.")
+    return f"Latest {last.gravity:.3f} on {last.log_date:%m/%d}{att}. Package once two readings match."
+
+
+def recipe_files() -> dict[str, Path]:
+    """Recipe label -> TOML path, sample recipes and your own."""
+    out = {}
+    for d in RECIPE_DIRS:
+        for p in sorted(d.glob("*.toml")) if d.exists() else []:
+            out[p.stem.replace("_", " ").title() + (" (yours)" if d.name == "recipes_private" else "")] = p
+    return out

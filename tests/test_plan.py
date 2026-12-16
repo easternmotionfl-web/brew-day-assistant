@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from brewday.plan import after_brew_day, build_plan, render_plan
 from brewday.recipe import load_recipe
 
@@ -102,3 +104,17 @@ def test_big_grain_bill_overflows_into_sparge(tmp_path):
 def test_three_vessel_profile_still_sparges(tmp_path):
     titles = [s.title for s in build_plan(_tmp_recipe(tmp_path, 11, "cooler_mash_tun"))]
     assert any("Vorlauf" in t for t in titles)
+
+
+def test_progress_tracks_current_step_and_next_alert():
+    from brewday.plan import progress
+    steps = build_plan(load_recipe(RECIPES / "citra_pale_ale.toml"))
+    p0 = progress(steps, 0)
+    assert p0.current is steps[0] and p0.next_alert is not None and not p0.finished
+    boil = next(s for s in steps if s.title.startswith("Boil starts"))
+    p = progress(steps, boil.start_min + 1)
+    assert p.next_alert.start_min > boil.start_min + 1
+    assert p.next_alert_in_min == pytest.approx(p.next_alert.start_min - boil.start_min - 1)
+    assert all(p.done[i] for i, s in enumerate(steps) if s.start_min + s.duration_min <= boil.start_min)
+    end = max(s.start_min + s.duration_min for s in steps)
+    assert progress(steps, end).finished and progress(steps, end).next_alert is None
