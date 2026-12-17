@@ -239,6 +239,8 @@ def render_plan(recipe: Recipe, guides: dict | None = None, links: dict | None =
     e = recipe.equipment
     lines = [
         f"{recipe.name} ({recipe.style}) on {e.name}",
+    ] + ([f"Source:  {recipe.source}" + (f" ({recipe.source_url})" if recipe.source_url else "")]
+         if recipe.source else []) + [
         f"Targets: OG {recipe.target_og:.3f} | FG {recipe.target_fg:.3f} | "
         f"ABV {recipe.target_abv:.1f}% | IBU {recipe.target_ibu:.0f} | SRM {recipe.target_srm:.1f}",
         f"Water:   {w['total_water_gal']} gal total ({w['mash_water_gal']} mash"

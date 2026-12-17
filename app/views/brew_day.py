@@ -58,6 +58,9 @@ w = recipe.water()
 st.title(recipe.name)
 st.caption(f"{recipe.style} on {recipe.equipment.name} · OG {recipe.target_og:.3f} · FG {recipe.target_fg:.3f} · "
            f"ABV {recipe.target_abv:.1f}% · IBU {recipe.target_ibu:.0f} · {w['total_water_gal']} gal water")
+if recipe.source:
+    st.caption(f"Recipe from [{recipe.source}]({recipe.source_url})" if recipe.source_url
+               else f"Recipe from {recipe.source}")
 
 start_ts = float(qp["start"]) if "start" in qp and qp.get("recipe") == files[choice].stem else None
 
