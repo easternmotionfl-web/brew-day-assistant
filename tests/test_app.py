@@ -16,6 +16,8 @@ def seeds(tmp_path, monkeypatch):
     for f in (ROOT / "warehouse" / "seeds").glob("*.csv"):
         shutil.copy(f, tmp_path / f.name)
     monkeypatch.setenv("BREWDAY_SEEDS", str(tmp_path))
+    # Like CI: no private recipes, whatever is in recipes_private/ on this machine.
+    monkeypatch.setenv("BREWDAY_RECIPES_DIR", str(tmp_path / "no_private_recipes"))
     return tmp_path
 
 
@@ -54,8 +56,9 @@ def test_log_entry_saves_a_gravity_reading(seeds):
     assert "Logged" in at.success[0].value
 
 
-def test_sample_data_is_read_only(monkeypatch):
+def test_sample_data_is_read_only(monkeypatch, tmp_path):
     monkeypatch.delenv("BREWDAY_SEEDS", raising=False)
+    monkeypatch.setenv("BREWDAY_RECIPES_DIR", str(tmp_path / "no_private_recipes"))
     before = (ROOT / "warehouse" / "seeds" / "batch_log.csv").read_text()
     at = _app().run()
     at.switch_page("views/log.py").run()
@@ -108,6 +111,7 @@ def test_recipe_list_uses_recipe_names_with_your_own_first(tmp_path, monkeypatch
 def test_brew_day_whirlpool_adjustment_updates_plan_and_url(seeds):
     at = _app().run()
     at.switch_page("views/brew_day.py").run()
+    at.selectbox(key="recipe").select("Citra Pale Ale (sample)").run()   # has a whirlpool
     wp = [n for n in at.number_input if n.key.startswith("wp_min_")][0]
     temp = [n for n in at.number_input if n.key.startswith("wp_temp_")][0]
     wp.set_value(40)
