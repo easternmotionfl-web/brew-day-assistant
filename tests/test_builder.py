@@ -127,3 +127,12 @@ def test_several_bittering_hops_share_the_bitterness():
     assert ibus[0] == pytest.approx(ibus[1], abs=1.5)
     assert r.target_ibu == pytest.approx(brief.targets["IBU"], abs=3)
     assert "split evenly" in " ".join(d.notes)
+
+
+def test_toml_round_trip_keeps_category_and_source(tmp_path):
+    r = load_recipe(ROOT / "recipes" / "clones" / "russian_river_pliny_the_elder_clone.toml")
+    path = tmp_path / "copy.toml"
+    path.write_text(recipe_to_toml(r, "clawhammer_biab_120v"))
+    r2 = load_recipe(path)
+    assert (r2.category, r2.source, r2.source_url) == (r.category, r.source, r.source_url)
+    assert r2.target_og == pytest.approx(r.target_og)

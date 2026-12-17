@@ -328,6 +328,9 @@ def recipe_to_toml(recipe: Recipe, profile: str | None = None, equipment_overrid
              f"mash_min = {recipe.mash_min:g}", f"carb_volumes = {recipe.carb_volumes:g}"]
     if recipe.whirlpool_temp_f != 170:
         lines.append(f"whirlpool_temp_f = {recipe.whirlpool_temp_f:g}")
+    for key in ("category", "source", "source_url"):
+        if getattr(recipe, key):
+            lines.append(f"{key} = {_q(getattr(recipe, key))}")
     if recipe.notes:
         lines.append(f"notes = {_q(recipe.notes)}")
     lines += ["", "[equipment]"]

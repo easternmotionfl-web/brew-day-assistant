@@ -42,7 +42,7 @@ flowchart LR
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev,warehouse,app]"
-make test             # 148 pytest tests
+make test             # 150 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
@@ -77,6 +77,16 @@ Style:   vs BA American-Style Pale Ale: heads-up, OG above 1.044-1.050; ABV abov
  4:15    Chill to 64°F [20 min]
           Cooling water on, then pump wort through the chiller straight into the fermenter. Throttle the wort valve to hit temp on the way out. 72°F water only gets you to ~76°F: finish by recirculating ice water through the chiller, or let the fermenter drop to 64°F in your fermentation chamber before pitching.
 ```
+
+### Clone recipes
+
+`recipes/clones/` holds homebrew clones of well-known commercial beers, each crediting its published source:
+
+| Recipe | Source |
+|---|---|
+| Russian River Pliny the Elder Clone (Double IPA) | [Brew Your Own (BYO) magazine](https://byo.com/recipes/russian-river-brewing-co-s-pliny-the-elder-clone/) |
+
+The ingredient amounts, timings and stats come from the source; the notes are our own wording. A clone sets `category = "Clone"`, `source` and `source_url` under `[recipe]`, and the efficiency is set so the recipe reproduces the published OG (open it in **Recipes** and change the efficiency to yours before brewing). Clones are homebrew recipes, not affiliated with or endorsed by the breweries that own the beers' names.
 
 The whirlpool runs at 170°F unless the recipe sets `whirlpool_temp_f` under `[recipe]` (e.g. `whirlpool_temp_f = 185`; a hotter stand pulls more bitterness).
 
@@ -295,7 +305,7 @@ These reference tables in `warehouse/seeds_reference/` are public and load with 
 | `yeasts` | one row per strain | lab, dry/liquid, family, attenuation range, temperature range, flocculation, alcohol tolerance (manufacturer data sheets), recommended styles, also-try styles |
 | `hop_varieties` | one row per curated variety (19) | purpose, typical alpha range, flavor families, recommended and also-try styles, lineage, profile, usage notes, substitutes, pairings, storage (alpha kept after 6 months) and sources |
 | `hop_specs` | one row per variety (220) | country, alpha/beta/oil/cohumulone ranges as published by growers, aroma tags, 9-axis aroma scores (0-5), Wall Brew substitutes, source link |
-| `fermentables` | one row per malt, adjunct or sugar (32) | category, extract (ppg), color (°L), mashed?, typical max share of the grist, flavor note |
+| `fermentables` | one row per malt, adjunct or sugar (33) | category, extract (ppg), color (°L), mashed?, typical max share of the grist, flavor note |
 | `style_grists` | one row per style and fermentable | typical starting grain bill, % by weight (sums to 100 per style) |
 | `style_profiles` | one row per style | mash temp, boil, fermentation temp, carbonation, late / whirlpool / dry-hop oz per gallon, dry-hop day, brewing tip |
 | `styles` | one row per style | style family. The shared style vocabulary for `batches.style`, the recommender's style catalog, and every `recommended_styles` list |

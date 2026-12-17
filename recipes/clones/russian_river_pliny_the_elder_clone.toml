@@ -1,0 +1,118 @@
+# Clone recipe. Ingredient amounts, timings and stats from "Russian River Brewing Co.'s Pliny the Elder
+# clone", Brew Your Own (BYO) magazine: https://byo.com/recipes/russian-river-brewing-co-s-pliny-the-elder-clone/
+# Notes are our own wording. A homebrew clone; not affiliated with or endorsed by Russian River Brewing
+# Company, which owns the Pliny the Elder name.
+# Published: 5 gal, OG 1.074, FG 1.014, 100+ IBU, SRM 6, 8.3% ABV.
+
+[recipe]
+name = "Russian River Pliny the Elder Clone"
+style = "Double IPA"
+category = "Clone"
+source = "Brew Your Own (BYO) magazine"
+source_url = "https://byo.com/recipes/russian-river-brewing-co-s-pliny-the-elder-clone/"
+batch_size_gal = 5.0
+boil_min = 90
+mash_temp_f = 151        # published range 150-152°F
+mash_min = 60
+carb_volumes = 2.5
+notes = """The double IPA many others are measured against: very bitter, piney and citrusy, dry finish. \
+Drink it fresh. Irish moss (1 tsp) at 15 min. Dry hop about two weeks after primary fermentation slows and \
+leave the hops in for 5 days. Yeast alternatives: WLP001 or Wyeast 1056. Priming, if bottling: 150 g dextrose."""
+
+[equipment]
+profile = "clawhammer_biab_120v"
+efficiency = 0.63        # implied by the published OG (1.074 at 5 gal); set yours when you brew it
+
+[[fermentables]]
+name = "2-Row Pale Malt"
+lbs = 12.8
+ppg = 37
+lovibond = 2
+
+[[fermentables]]
+name = "Crystal 45"
+lbs = 0.28
+ppg = 34
+lovibond = 45
+
+[[fermentables]]
+name = "Carapils"
+lbs = 0.86
+ppg = 33
+lovibond = 1.5
+
+[[fermentables]]
+name = "Corn Sugar"        # dextrose
+lbs = 1.0
+ppg = 46
+lovibond = 0
+mashed = false
+
+[[hops]]
+name = "Warrior"
+oz = 2.75
+alpha_pct = 15.6
+use = "boil"
+minutes = 90
+
+[[hops]]
+name = "Chinook"
+oz = 0.5
+alpha_pct = 12.2
+use = "boil"
+minutes = 90
+
+[[hops]]
+name = "Columbus"
+oz = 1.0
+alpha_pct = 14.3
+use = "boil"
+minutes = 45
+
+[[hops]]
+name = "Simcoe"
+oz = 1.0
+alpha_pct = 12.0
+use = "boil"
+minutes = 30
+
+[[hops]]
+name = "Centennial"
+oz = 2.25
+alpha_pct = 9.1
+use = "boil"
+minutes = 0                # flameout
+
+[[hops]]
+name = "Simcoe"
+oz = 1.0
+alpha_pct = 12.0
+use = "boil"
+minutes = 0                # flameout
+
+[[hops]]
+name = "Columbus"
+oz = 3.25
+alpha_pct = 14.3
+use = "dry_hop"
+minutes = 14               # about two weeks in; 5 days on the hops
+
+[[hops]]
+name = "Centennial"
+oz = 1.75
+alpha_pct = 9.1
+use = "dry_hop"
+minutes = 14
+
+[[hops]]
+name = "Simcoe"
+oz = 1.75
+alpha_pct = 12.0
+use = "dry_hop"
+minutes = 14
+
+[yeast]
+name = "SafAle US-05"
+attenuation = 0.81         # published OG 1.074 -> FG 1.014
+pitch_temp_f = 66
+ferment_temp_f = 68

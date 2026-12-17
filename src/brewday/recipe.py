@@ -81,6 +81,9 @@ class Recipe:
     carb_volumes: float = 2.4
     notes: str = ""
     whirlpool_temp_f: float = 170  # hop stand temperature; hotter pulls more bitterness
+    category: str = ""             # e.g. "Clone"
+    source: str = ""               # where the recipe comes from (credit it)
+    source_url: str = ""
 
     def with_whirlpool(self, minutes: float | None = None, temp_f: float | None = None) -> "Recipe":
         """A copy with today's whirlpool time and/or temperature (every whirlpool addition gets the new time)."""
@@ -179,6 +182,9 @@ def load_recipe(path: str | Path) -> Recipe:
         carb_volumes=r.get("carb_volumes", 2.4),
         whirlpool_temp_f=r.get("whirlpool_temp_f", 170),
         notes=r.get("notes", ""),
+        category=r.get("category", ""),
+        source=r.get("source", ""),
+        source_url=r.get("source_url", ""),
         fermentables=[Fermentable(**f) for f in data.get("fermentables", [])],
         hops=[HopAddition(**h) for h in data.get("hops", [])],
         yeast=Yeast(**data["yeast"]),

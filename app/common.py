@@ -54,15 +54,26 @@ def status_line(b) -> str:
 
 
 def recipe_files() -> dict[str, Path]:
-    """Recipe label -> TOML path: your own recipes (recipes_private/) first, then the samples."""
-    out = {}
+    """Recipe label -> TOML path: your own recipes (recipes_private/) first, then clones, then samples.
+
+    Public recipes live in recipes/ and its subfolders (recipes/clones/ for famous-beer clones).
+    """
+    groups: dict[str, dict[str, Path]] = {"own": {}, "clone": {}, "sample": {}}
     private = private_recipe_dir()
     for d in reversed(recipe_dirs()):
-        for p in sorted(d.glob("*.toml")) if d.exists() else []:
+        if not d.exists():
+            continue
+        for p in sorted(d.glob("*.toml") if d == private else d.rglob("*.toml")):
             try:
                 with open(p, "rb") as fh:
-                    name = tomllib.load(fh)["recipe"]["name"]
+                    r = tomllib.load(fh)["recipe"]
+                name, category = r["name"], r.get("category", "")
             except (OSError, KeyError, tomllib.TOMLDecodeError):
-                name = p.stem.replace("_", " ")
-            out[name + ("" if d == private else " (sample)")] = p
-    return out
+                name, category = p.stem.replace("_", " "), ""
+            if d == private:
+                groups["own"][name] = p
+            elif category.lower() == "clone":
+                groups["clone"][f"{name} (clone)"] = p
+            else:
+                groups["sample"][f"{name} (sample)"] = p
+    return {**groups["own"], **groups["clone"], **groups["sample"]}

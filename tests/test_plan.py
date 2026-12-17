@@ -139,3 +139,13 @@ def test_todays_whirlpool_adjustment_shifts_the_plan():
     end = lambda steps: max(s.start_min + s.duration_min for s in steps)
     assert end(build_plan(longer)) == end(build_plan(r)) + 20
     assert "Whirlpool 40 min at ~185°F" in render_plan(longer)
+
+
+def test_clone_recipe_matches_its_published_numbers_and_credits_the_source():
+    r = load_recipe(RECIPES / "clones" / "russian_river_pliny_the_elder_clone.toml")
+    assert r.category == "Clone" and r.source.startswith("Brew Your Own") and r.source_url.startswith("https://")
+    assert r.target_og == pytest.approx(1.074, abs=0.002)        # published OG
+    assert r.target_fg == pytest.approx(1.014, abs=0.002)        # published FG
+    assert 5.5 <= r.target_srm <= 7                              # published SRM 6
+    plan = render_plan(r)
+    assert "Source:  Brew Your Own (BYO) magazine" in plan and "Boil starts, 90 min" in plan

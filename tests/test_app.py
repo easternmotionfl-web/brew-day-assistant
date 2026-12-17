@@ -101,6 +101,8 @@ def test_recipe_list_uses_recipe_names_with_your_own_first(tmp_path, monkeypatch
     monkeypatch.setenv("BREWDAY_RECIPES_DIR", str(tmp_path / "recipes_private"))
     labels = list(common.recipe_files())
     assert labels[0] == "My IPA" and "Citra Pale Ale (sample)" in labels
+    clone = "Russian River Pliny the Elder Clone (clone)"
+    assert labels.index(clone) < labels.index("Citra Pale Ale (sample)")   # own, then clones, then samples
 
 
 def test_brew_day_whirlpool_adjustment_updates_plan_and_url(seeds):
