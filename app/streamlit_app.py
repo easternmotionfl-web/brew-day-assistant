@@ -19,7 +19,11 @@ for path in (APP_DIR.parent / "src", APP_DIR):
         sys.path.insert(0, str(path))
 
 st.set_page_config(page_title="Brew Day", layout="centered")
-st.markdown("<style>.block-container{padding-top:2.5rem;max-width:600px}</style>", unsafe_allow_html=True)
+# Hide the multiselect "Clear all" x: it sits right next to the dropdown arrow, so one mis-tap wiped every
+# pick. Each chip keeps its own x, so items are still removed one at a time, on purpose.
+st.markdown("<style>.block-container{padding-top:2.5rem;max-width:600px}"
+            '[data-testid="stMultiSelect"] [aria-label="Clear all"]{display:none}</style>',
+            unsafe_allow_html=True)
 
 page = st.navigation([
     st.Page("views/home.py", title="Home", icon=":material/home:", default=True),

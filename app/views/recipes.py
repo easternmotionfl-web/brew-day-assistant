@@ -12,8 +12,8 @@ import streamlit as st
 from common import EQUIPMENT_DIR, data_dir, private_recipe_dir, recipe_files, start_batch_panel
 
 from brewday import calcs
-from brewday.builder import (draft_recipe, load_fermentables, measured_efficiency, recipe_to_toml, slugify,
-                             style_brief)
+from brewday.builder import (draft_recipe, hop_role, load_fermentables, measured_efficiency, recipe_to_toml,
+                             slugify, style_brief)
 from brewday.history import load_history
 from brewday.recipe import Fermentable, HopAddition, Recipe, Yeast, load_equipment, load_recipe
 from brewday.reference import (compare_to_guide, load_hop_varieties, load_style_guides, load_style_links,
@@ -30,6 +30,19 @@ eff_measured = measured_efficiency(batches)
 measured = [b for b in batches if b.actual_efficiency_pct]
 last_volume = next((b.volume_into_fermenter_gal for b in reversed(batches) if b.volume_into_fermenter_gal), 5.0)
 TIER_BADGE = {1: ":green[Proven for you]", 2: ":blue[Traditional]", 3: ":orange[Worth a try]"}
+ROLE_BADGE = {"Bittering": ":red-badge[Bittering]", "Flavor / aroma": ":violet-badge[Flavor / aroma]",
+              "Both": ":gray-badge[Bittering and flavor / aroma]"}
+
+
+def hop_label(name: str) -> str:
+    """A hop name with its traditional role, for pick lists."""
+    role = hop_role(hops.get(name))
+    return f"{name}  ·  {role}" if role else name
+
+
+def ferm_label(name: str) -> str:
+    spec = ferm_specs.get(name)
+    return f"{name}  ·  {spec.category}" if spec else name
 
 st.title("Recipes")
 mode = st.segmented_control("Start from", ["A style", "One of my recipes"], default="A style", key="rb_mode") \
@@ -72,8 +85,12 @@ if mode == "A style":
         with tab:
             if not items:
                 st.caption(empty)
+            if tab is t3 and items:
+                st.caption("Role is how each hop is traditionally used: for bitterness (high alpha, added at "
+                           "60 min), for flavor and aroma (late boil, whirlpool, dry hop), or both.")
             for s in items[:8]:
-                st.markdown(f"**{s.name}** · {TIER_BADGE.get(s.tier, '')}  \n{s.reason}")
+                role = ROLE_BADGE.get(hop_role(hops.get(s.name)), "") if tab is t3 else ""
+                st.markdown(f"**{s.name}** · {TIER_BADGE.get(s.tier, '')} {role}  \n{s.reason}")
 
     with st.form("rb_draft"):
         st.markdown("**Draft a recipe**")
@@ -88,6 +105,13 @@ if mode == "A style":
                               if eff_measured else "From the equipment profile")
         profile = c4.selectbox("Equipment", profiles,
                                index=profiles.index("clawhammer_biab_120v") if "clawhammer_biab_120v" in profiles else 0)
+        style_malts = [n for n, _ in brief.grist if n in ferm_specs]
+        ferm_opts = list(dict.fromkeys([s.name for s in brief.fermentables if s.name in ferm_specs]
+                                       + sorted(ferm_specs)))
+        malts = st.multiselect("Fermentables", ferm_opts, default=style_malts, format_func=ferm_label,
+                               help="Starts with the style's typical grain bill. Malts you add get a typical "
+                                    "starting share (crystal or specialty ~5%, roast ~3%, adjunct ~10%) and "
+                                    "the base malt takes up the rest; you can fine-tune the pounds below.")
         yeast_opts = [s.name for s in brief.yeasts] + sorted(set(yeasts) - {s.name for s in brief.yeasts})
         yeast = st.selectbox("Yeast", yeast_opts)
         hop_opts = [s.name for s in brief.hops] + sorted(set(hops) - {s.name for s in brief.hops})
@@ -97,14 +121,16 @@ if mode == "A style":
         bh = [h.name for h in bitter_default.hops if h.use == "boil" and h.minutes >= 60] or (
             hop_opts[:1] or ["Magnum"])
         bitter_opts = hop_opts + [b for b in bh if b not in hop_opts]
-        bitter = c5.multiselect("Bittering hops", bitter_opts, default=bh,
+        bitter = c5.multiselect("Bittering hops", bitter_opts, default=bh, format_func=hop_label,
                                 help="Two or more share the 60-minute bitterness evenly")
         aroma_default = list(dict.fromkeys(h.name for h in bitter_default.hops if h.use != "boil" or h.minutes < 60))
-        aroma = c6.multiselect("Flavor / aroma hops", hop_opts, default=[a for a in aroma_default if a in hop_opts])
+        aroma = c6.multiselect("Flavor / aroma hops", hop_opts, default=[a for a in aroma_default if a in hop_opts],
+                               format_func=hop_label)
         if st.form_submit_button("Build draft", type="primary", width="stretch"):
             d = draft_recipe(brief, name=name, batch_size_gal=batch, equipment=load_equipment({"profile": profile}),
                              efficiency=eff / 100, fermentables=ferm_specs, hops=hops, yeasts=yeasts, yeast=yeast,
-                             bittering_hops=bitter or None, aroma_hops=aroma or None)
+                             bittering_hops=bitter or None, aroma_hops=aroma or None,
+                             fermentable_names=malts if malts != style_malts else None)
             load_into_editor(d.recipe, profile, {})
             ss["rb_notes"] = d.notes
 else:

@@ -159,8 +159,8 @@ def style_brief(style: str, yeasts: dict[str, YeastSpec], hops: dict[str, HopVar
         else:
             h = hops.get(p.ingredient)
             if h:
-                bits = [h.purpose or h.chem_purpose, ", ".join(h.flavor_families[:3])]
-                why += " " + " · ".join(b for b in bits if b) + "."
+                if h.flavor_families:
+                    why += " " + ", ".join(h.flavor_families[:3]).capitalize() + "."
             brief.hops.append(Suggestion(p.ingredient, p.tier, why))
     # Within a tier, things you've already brewed in the style come first.
     brewed = {p.ingredient for p in pairings_for_style(style, yeasts, hops, batches) if p.batches_in_style}
@@ -168,6 +168,45 @@ def style_brief(style: str, yeasts: dict[str, YeastSpec], hops: dict[str, HopVar
     for items in (brief.fermentables, brief.yeasts, brief.hops):
         items.sort(key=lambda s: (s.tier, s.name not in brewed))
     return brief
+
+
+# Starting share (% of the grist) for a malt you add that isn't in the style's typical grist.
+ADDED_PCT = {"crystal": 5.0, "specialty": 5.0, "roast": 3.0, "adjunct": 10.0, "sugar": 5.0}
+
+
+def choose_grist(style_grist: list[tuple[str, float]], names: list[str],
+                 fermentables: dict[str, FermentableSpec]) -> tuple[list[tuple[str, float]], str]:
+    """Percentages for a chosen set of fermentables.
+
+    Style-grist malts keep their share, added non-base malts get ADDED_PCT (capped at their max %), and the
+    base malts split what is left (style base malts in their style ratio, added ones at the average base share).
+    With no base malt chosen, 2-Row is added so there is something to build on.
+    """
+    names = [n for n in dict.fromkeys(names) if n in fermentables]
+    note = ""
+    if not any(fermentables[n].category == "base" for n in names):
+        names = ["2-Row Pale Malt"] + names
+        note = "Grain bill: no base malt was picked, so 2-Row Pale Malt carries the gravity."
+    style_pct = dict(style_grist)
+    other = {n: style_pct.get(n, min(ADDED_PCT.get(fermentables[n].category, 5.0), fermentables[n].max_pct))
+             for n in names if fermentables[n].category != "base"}
+    base_left = max(0.0, 100.0 - sum(other.values()))
+    style_bases = [style_pct[n] for n in names if fermentables[n].category == "base" and n in style_pct]
+    weight = {n: style_pct.get(n, sum(style_bases) / len(style_bases) if style_bases else 1.0)
+              for n in names if fermentables[n].category == "base"}
+    total_w = sum(weight.values())
+    pct = {**other, **{n: base_left * w / total_w for n, w in weight.items()}}
+    added = [n for n in names if n not in style_pct and not (note and n == "2-Row Pale Malt")]
+    if added:
+        note += (" " if note else "Grain bill: ") + "added " + \
+            ", ".join(f"{n} (~{pct[n]:.0f}%)" for n in added) + " to the style's grist."
+    return [(n, round(pct[n], 2)) for n in names], note
+
+
+def hop_role(h: "HopVariety | None") -> str:
+    """How a hop is traditionally used: Bittering, Flavor / aroma, or Both."""
+    purpose = (h.purpose or h.chem_purpose) if h else ""
+    return {"bittering": "Bittering", "aroma": "Flavor / aroma", "dual": "Both"}.get(purpose, "")
 
 
 @dataclass
@@ -183,10 +222,12 @@ def _round(x: float, step: float) -> float:
 def draft_recipe(brief: StyleBrief, *, name: str, batch_size_gal: float, equipment: Equipment,
                  efficiency: float, fermentables: dict[str, FermentableSpec], hops: dict[str, HopVariety],
                  yeasts: dict[str, YeastSpec], yeast: str | None = None, bittering_hops: list[str] | str | None = None,
-                 aroma_hops: list[str] | None = None) -> Draft:
+                 aroma_hops: list[str] | None = None, fermentable_names: list[str] | None = None) -> Draft:
     """A first draft that hits the style's target OG (on your efficiency) and IBU.
 
     Several bittering hops share the 60-minute bitterness equally (each contributes the same IBUs).
+    fermentable_names picks the grain bill: malts from the style's grist keep their percentages, others
+    get a typical starting share for their kind (see ADDED_PCT), and the base malts take up the rest.
     """
     notes = []
     prof = brief.profile
@@ -196,6 +237,9 @@ def draft_recipe(brief: StyleBrief, *, name: str, batch_size_gal: float, equipme
 
     # Grain bill: the style's percentages, color-adjusted toward the style's SRM, scaled to hit target OG.
     grist = brief.grist or [("2-Row Pale Malt", 100.0)]
+    grist_note = ""
+    if fermentable_names is not None:
+        grist, grist_note = choose_grist(brief.grist, fermentable_names, fermentables)
     specs = [(fermentables[n], pct / 100) for n, pct in grist if n in fermentables]
     srm_target = brief.targets.get("SRM")
     srm_range = brief.guide.ranges["SRM"] if brief.guide else (None, None)
@@ -204,7 +248,9 @@ def draft_recipe(brief: StyleBrief, *, name: str, batch_size_gal: float, equipme
     def build(k: float) -> list[Fermentable]:
         """Scale the color malts by k (capped at their max %), the base malt takes up the rest."""
         color = [(s, min(share * k, s.max_pct / 100)) if s.lovibond >= 20 else (s, share) for s, share in specs]
-        base_i = max(range(len(color)), key=lambda i: color[i][1] if color[i][0].lovibond < 20 else -1)
+        bases = [i for i, (s, _) in enumerate(color) if s.category == "base"] or \
+            [i for i, (s, _) in enumerate(color) if s.lovibond < 20] or list(range(len(color)))
+        base_i = max(bases, key=lambda i: color[i][1])
         extra = 1 - sum(sh for _, sh in color)
         color[base_i] = (color[base_i][0], max(0.0, color[base_i][1] + extra))
         per_lb = sum(sh * s.ppg * (efficiency if s.is_mashed else 1.0) for s, sh in color)
@@ -227,8 +273,12 @@ def draft_recipe(brief: StyleBrief, *, name: str, batch_size_gal: float, equipme
         before = srm(ferms)
         ferms = build((a + b) / 2)
         notes.append(f"Color: specialty malts adjusted to land mid-style (SRM {before:.0f} -> {srm(ferms):.0f}).")
-    notes.append(f"Grain bill: the typical {brief.style} grist scaled to OG {og:.3f} "
+    custom = fermentable_names is not None and [n for n, _ in grist] != [n for n, _ in brief.grist]
+    notes.append(f"Grain bill: {'your pick of malts' if custom else f'the typical {brief.style} grist'} "
+                 f"scaled to OG {og:.3f} "
                  f"at {efficiency:.0%} efficiency.")
+    if grist_note:
+        notes.append(grist_note)
 
     # Yeast: your pick, else the top-ranked one, else one from a style in the same family.
     fallback = None
