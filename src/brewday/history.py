@@ -13,7 +13,7 @@ from . import calcs
 from .reference import REFERENCE_DIR, YeastSpec, load_hop_varieties, load_yeasts
 
 
-LOG_TYPES = ("gravity", "temperature", "dry_hop", "addition", "transfer", "package", "note")
+LOG_TYPES = ("gravity", "volume", "temperature", "dry_hop", "addition", "transfer", "package", "note")
 LOG_TYPE_ORDER = {t: i for i, t in enumerate(LOG_TYPES, 1)}   # mirrors the dbt macro log_type_order
 
 
@@ -46,6 +46,8 @@ class LogEntry:
         t = self.entry_type
         if t == "gravity":
             head = f"Gravity {self.gravity:.3f}" + (f" ({self.item})" if self.item else "")
+        elif t == "volume":
+            head = f"Volume {_g(self.amount)} {self.unit or 'gal'}" + (f" ({self.item})" if self.item else "")
         elif t == "temperature":
             head = f"Temp {_g(self.temp_f)}°F"
         elif t == "dry_hop":
@@ -293,7 +295,7 @@ def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR
     log_path = seed_dir / "batch_log.csv"
     for row in _read(log_path) if log_path.exists() else []:
         entry_type = row["entry_type"].strip().lower()
-        unit = (row.get("unit") or "").strip() or ("oz" if entry_type == "dry_hop" else None)
+        unit = (row.get("unit") or "").strip() or {"dry_hop": "oz", "volume": "gal"}.get(entry_type)
         logs[int(row["batch_id"])].append(LogEntry(
             log_date=date.fromisoformat(row["log_date"].strip()),
             entry_type=entry_type,

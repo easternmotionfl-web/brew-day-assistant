@@ -42,7 +42,7 @@ flowchart LR
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev,warehouse,app]"
-make test             # 150 pytest tests
+make test             # 156 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
@@ -163,6 +163,8 @@ Streamlit prints a **Network URL**; open it on your phone (same Wi-Fi) and add i
 - **Home:** what's fermenting (day, OG, latest gravity, attenuation, ready-to-keg status), what's on tap, and what to brew next from `recommend`.
 - **Log entry** (below).
 - **Brew day:** pick a recipe from `recipes/` (or your own in `recipes_private/`, git-ignored), tap Start, and follow a running clock with the current step, a countdown to the next hop addition or alert, and the full checklist in real clock times. The start time is kept in the page URL and the session, so locking the phone, reloading or switching screens doesn't lose it; ±5 min nudges it if you started late. Under **Today's adjustments** you can change the whirlpool time and temperature for this brew day only; the plan and clock shift to match and the recipe file stays as it is.
+- **Start a batch** from Brew day or Recipes: pick the brew date and the app adds the batch with the recipe's grain bill, hop schedule and targets, then opens Log entry on it. On brew day, log **Volume** entries (water in, pre-boil, post-boil, into fermenter) alongside your gravity readings; "into fermenter" fills in the batch's volume, so efficiency calculates as soon as you have an OG, and the volumes build up the data for calibrating your equipment profile.
+- **Fix a mistake** (on Log entry): pick an entry, confirm, delete it, then log the corrected one.
 - **Recipes:** build a recipe from a style, or open one of yours to edit.
   - Pick a style and you get its ranges (BJCP when you have it locally, else Brewers Association) with a target for each, the style's process values (mash temperature, boil, fermentation temperature, carbonation) and a brewing tip.
   - Recommended fermentables, yeasts and hops, each labeled **Proven for you** (brewed in this style and rated 4+), **Traditional** or **Worth a try**, with a reason. Things you've already brewed in the style come first.
@@ -289,6 +291,7 @@ How to fill in `batch_log`:
 | You did | entry_type | item | amount, unit | gravity / temp_f |
 |---|---|---|---|---|
 | Took a reading | `gravity` | optional label: `OG`, `FG`, `pre-boil` | | gravity (temp optional) |
+| Measured a brew-day volume | `volume` | `water in`, `pre-boil`, `post-boil` or `into fermenter` | `5.1`, `gal` (gal is the default) | |
 | Dry hopped | `dry_hop` | hop name (as in `batch_hops`) | `1`, `oz` (oz is the default) | |
 | Added coffee, fruit, finings… | `addition` | what you added | `3.5`, `oz` | temp optional |
 | Changed temperature | `temperature` | | | temp_f |

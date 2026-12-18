@@ -225,7 +225,7 @@ def main() -> None:
                            ("batch_hops.csv", hops), ("tastings.csv", tastings),
                            ("batch_log.csv", log)]:
         with open(SEEDS / filename, "w", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+            w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
             w.writeheader()
             w.writerows(rows)
         print(f"wrote {len(rows):>3} rows -> warehouse/seeds/{filename}")

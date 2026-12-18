@@ -77,3 +77,33 @@ def recipe_files() -> dict[str, Path]:
             else:
                 groups["sample"][f"{name} (sample)"] = p
     return {**groups["own"], **groups["clone"], **groups["sample"]}
+
+
+def start_batch_panel(recipe, key: str) -> None:
+    """'Log this as a new batch' panel: brew date + Start batch, on Brew day and Recipes."""
+    from datetime import date
+
+    import streamlit as st
+
+    from brewday import logbook
+    from brewday.reference import load_styles
+
+    seeds, writable = data_dir()
+    with st.expander("Start a batch from this recipe"):
+        st.caption("Adds the batch to your log with this recipe's grain bill, hops and targets. Then log "
+                   "volumes, OG and readings on the Log entry screen.")
+        brew_date = st.date_input("Brew date", value=date.today(), key=f"{key}_date")
+        if st.button("Start batch", type="primary", width="stretch", key=f"{key}_start",
+                     disabled=not recipe.fermentables):
+            if not writable:
+                st.info("Demo mode on sample data: batches aren't saved.")
+                return
+            family = next((fam for fam, styles in load_styles().items() if recipe.style in styles), "Other")
+            try:
+                result = logbook.start_batch(recipe, seeds, brew_date, family)
+            except ValueError as err:
+                st.warning(str(err))
+                return
+            st.session_state["preselect_batch"] = int(result.row["batch_id"])
+            st.session_state["flash"] = "  \n".join(result.changes)
+            st.switch_page("views/log.py")

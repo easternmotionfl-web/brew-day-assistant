@@ -102,3 +102,48 @@ def test_older_log_file_gets_log_time_column(seeds):
     logbook.ensure_log_file(seeds)
     assert list(rows(path)[0]) == logbook.LOG_COLUMNS
     assert len(rows(path)) == len(old)
+
+
+def test_volume_into_fermenter_sets_the_batch_volume_and_efficiency(seeds):
+    errors, _ = validate(NewEntry(14, date(2026, 11, 7), "volume", item="kettle", amount=5), seeds)
+    assert any("Pick which volume" in e for e in errors)
+    result = save_entry(NewEntry(14, date(2026, 11, 7), "volume", item="into fermenter", amount=4.8), seeds)
+    assert any("volume_into_fermenter_gal" in c for c in result.changes)
+    assert rows(seeds / "batch_log.csv")[-1]["unit"] == "gal"
+    b = next(b for b in load_history(seeds) if b.batch_id == 14)
+    assert b.volume_into_fermenter_gal == 4.8 and b.actual_efficiency_pct is not None
+    assert b.log[-1].text == "Volume 4.8 gal (into fermenter)"
+
+
+def test_other_volumes_are_logged_without_touching_the_batch(seeds):
+    before = (seeds / "batches.csv").read_text()
+    save_entry(NewEntry(14, date(2026, 11, 7), "volume", item="water in", amount=7.6), seeds)
+    assert (seeds / "batches.csv").read_text() == before
+
+
+def test_start_batch_copies_the_recipe_into_the_log(seeds):
+    from brewday.recipe import load_recipe
+    recipe = load_recipe(Path(__file__).resolve().parents[1] / "recipes" / "citra_pale_ale.toml")
+    result = logbook.start_batch(recipe, seeds, date(2026, 12, 20), "Hoppy")
+    new_id = int(result.row["batch_id"])
+    assert new_id == 15
+    b = next(b for b in load_history(seeds) if b.batch_id == new_id)
+    assert (b.name, b.style, b.brew_date, b.stage) == (recipe.name, recipe.style, date(2026, 12, 20), "fermenting")
+    assert b.actual_og is None and len(b.fermentables) == len(recipe.fermentables)
+    assert len(b.hop_additions) == len(recipe.hops) and b.yeast == recipe.yeast.name
+    assert b.log[0].text == f"Brewed from the recipe {recipe.name}"
+    target = next(r for r in rows(seeds / "batches.csv") if r["batch_id"] == str(new_id))
+    assert float(target["target_og"]) == pytest.approx(recipe.target_og, abs=0.0005)
+    with pytest.raises(ValueError, match="already logged"):
+        logbook.start_batch(recipe, seeds, date(2026, 12, 20), "Hoppy")
+
+
+def test_delete_entry_removes_exactly_one_row(seeds):
+    save_entry(NewEntry(14, date(2026, 11, 20), "note", notes="Oops"), seeds)
+    save_entry(NewEntry(14, date(2026, 11, 20), "note", notes="Oops"), seeds)
+    before = rows(seeds / "batch_log.csv")
+    target = before[-1]
+    assert logbook.delete_entry(seeds, target)
+    after = rows(seeds / "batch_log.csv")
+    assert len(after) == len(before) - 1 and after[-1] == before[-2]
+    assert not logbook.delete_entry(seeds, {**target, "notes": "never logged"})

@@ -22,7 +22,7 @@ seeds:
     description: >
       Fermentation log: one row per entry, only on days something happened. log_time (optional HH:MM)
       orders same-day entries; the app fills it in. entry_type is gravity,
-      temperature, dry_hop, addition, transfer, package or note. Dry-hop and other additions use
+      volume (item: water in / pre-boil / post-boil / into fermenter; amount in gal), temperature, dry_hop, addition, transfer, package or note. Dry-hop and other additions use
       item + amount + unit; gravity readings use gravity (item 'OG', 'FG' or 'pre-boil' optional).
     config:
       column_types:

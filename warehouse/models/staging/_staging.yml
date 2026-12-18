@@ -71,7 +71,7 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: [gravity, temperature, dry_hop, addition, transfer, package, note]
+                values: [gravity, volume, temperature, dry_hop, addition, transfer, package, note]
       - name: item
         description: Hop name for dry_hop (should match seeds_reference/hop_varieties.csv), ingredient for addition, 'OG'/'FG'/'pre-boil' label for gravity.
         tests:

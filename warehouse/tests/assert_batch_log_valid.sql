@@ -6,4 +6,5 @@ join {{ ref('stg_batches') }} b using (batch_id)
 where (l.entry_type = 'gravity' and (l.gravity is null or l.gravity not between 0.990 and 1.200))
    or (l.entry_type in ('dry_hop', 'addition') and l.item is null)
    or (l.entry_type = 'temperature' and l.temp_f is null)
+   or (l.entry_type = 'volume' and (l.amount is null or l.amount <= 0 or l.item is null))
    or l.log_date < b.brew_date

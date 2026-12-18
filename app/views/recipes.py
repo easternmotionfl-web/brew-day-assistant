@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
-from common import EQUIPMENT_DIR, data_dir, private_recipe_dir, recipe_files
+from common import EQUIPMENT_DIR, data_dir, private_recipe_dir, recipe_files, start_batch_panel
 
 from brewday import calcs
 from brewday.builder import (draft_recipe, load_fermentables, measured_efficiency, recipe_to_toml, slugify,
@@ -234,6 +234,9 @@ if "rb" in ss:
                    + (f" · vs {entry.label}" if entry else ""))
     else:
         st.caption("Add fermentables to see the targets.")
+
+    if ferms:
+        start_batch_panel(recipe, f"rb_batch_{ver}")
 
     # Save / download
     toml_text = recipe_to_toml(recipe, rb["profile"] or None, overrides)
