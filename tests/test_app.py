@@ -139,6 +139,20 @@ def test_recipe_builder_drafts_and_saves_a_recipe(seeds, tmp_path, monkeypatch):
     assert load_recipe(saved).style == "American Pale Ale"
 
 
+def test_recipe_builder_shows_hop_roles_and_takes_picked_malts(seeds, tmp_path, monkeypatch):
+    monkeypatch.setenv("BREWDAY_RECIPES_DIR", str(tmp_path / "mine"))
+    at = _app().run()
+    at.switch_page("views/recipes.py").run()
+    at.selectbox(key="rb_style").select("American Pale Ale").run()
+    assert any("Flavor / aroma" in m.value or "Bittering" in m.value for m in at.markdown)
+    malts = next(m for m in at.multiselect if m.label == "Fermentables")
+    assert "2-Row Pale Malt" in malts.value
+    malts.select("Flaked Oats")                     # form widgets commit on submit
+    at.button[0].click().run()                      # Build draft
+    assert not at.exception
+    assert any("Flaked Oats" in c.value for c in at.caption)
+
+
 def test_recipe_builder_is_download_only_on_sample_data(monkeypatch, tmp_path):
     monkeypatch.delenv("BREWDAY_SEEDS", raising=False)
     monkeypatch.setenv("BREWDAY_RECIPES_DIR", str(tmp_path / "mine"))
@@ -195,3 +209,8 @@ def test_volume_entry_and_delete_from_the_log_screen(seeds):
     assert not at.exception
     with open(seeds / "batch_log.csv", newline="") as fh:
         assert all(r["entry_type"] != "volume" for r in csv.DictReader(fh))
+
+
+def test_multiselects_hide_the_clear_all_button(seeds):
+    at = _app().run()
+    assert any('[aria-label="Clear all"]{display:none}' in m.value for m in at.markdown)

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from brewday.builder import (draft_recipe, load_fermentables, load_style_grists, load_style_profiles,
+from brewday.builder import (choose_grist, draft_recipe, hop_role, load_fermentables, load_style_grists, load_style_profiles,
                              measured_efficiency, recipe_to_toml, slugify, style_brief)
 from brewday.history import load_history
 from brewday.recipe import load_equipment, load_recipe
@@ -136,3 +136,37 @@ def test_toml_round_trip_keeps_category_and_source(tmp_path):
     r2 = load_recipe(path)
     assert (r2.category, r2.source, r2.source_url) == (r.category, r.source, r.source_url)
     assert r2.target_og == pytest.approx(r.target_og)
+
+
+def test_picked_malts_keep_style_shares_and_hit_the_gravity():
+    brief = style_brief("American Pale Ale", Y, H, (), F)
+    picks = [n for n, _ in brief.grist] + ["Flaked Oats", "Honey Malt"]
+    _, d = draft("American Pale Ale", fermentable_names=picks)
+    names = [f.name for f in d.recipe.fermentables]
+    assert names[:len(brief.grist)] == [n for n, _ in brief.grist] and {"Flaked Oats", "Honey Malt"} <= set(names)
+    assert d.recipe.target_og == pytest.approx(brief.targets["OG"], abs=0.002)
+    assert any("added Flaked Oats (~10%), Honey Malt (~5%)" in n for n in d.notes)
+
+
+def test_choose_grist_adds_a_base_malt_and_splits_bases():
+    grist, note = choose_grist([("2-Row Pale Malt", 88), ("Crystal 40", 7)], ["Crystal 40"], F)
+    assert grist[0][0] == "2-Row Pale Malt" and sum(p for _, p in grist) == pytest.approx(100)
+    assert "no base malt" in note
+    grist, _ = choose_grist([("2-Row Pale Malt", 88), ("Crystal 40", 7)],
+                            ["2-Row Pale Malt", "Maris Otter", "Crystal 40"], F)
+    pct = dict(grist)
+    assert pct["Crystal 40"] == 7 and pct["2-Row Pale Malt"] == pytest.approx(pct["Maris Otter"])
+    assert sum(pct.values()) == pytest.approx(100)
+
+
+def test_added_malts_respect_their_max_share():
+    grist, _ = choose_grist([], ["2-Row Pale Malt", "Black Patent Malt", "Flaked Barley"], F)
+    pct = dict(grist)
+    assert pct["Black Patent Malt"] == 3 and pct["Flaked Barley"] == 10
+
+
+def test_hop_role_reads_the_brewing_tradition():
+    assert hop_role(H["Columbus"]) == "Bittering"
+    assert hop_role(H["Cascade"]) == "Flavor / aroma"
+    assert hop_role(H["Citra"]) == "Both"
+    assert hop_role(None) == ""
