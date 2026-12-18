@@ -1,5 +1,6 @@
-"""Log entry: gravity readings, dry hops, additions, temps, transfers, packaging, notes."""
+"""Log entry: gravity readings, brew-day volumes, dry hops, additions, temps, transfers, packaging, notes."""
 
+import csv
 import os
 import subprocess
 from collections import defaultdict
@@ -8,12 +9,12 @@ from datetime import date, datetime
 import streamlit as st
 from common import data_dir, status_line
 
-from brewday import logbook
+from brewday import calcs, logbook
 from brewday.cli import WAREHOUSE
 from brewday.history import LogEntry, load_history
 from brewday.reference import load_hop_varieties
 
-TYPES = {"Gravity": "gravity", "Dry hop": "dry_hop", "Addition": "addition", "Temp": "temperature",
+TYPES = {"Gravity": "gravity", "Volume": "volume", "Dry hop": "dry_hop", "Addition": "addition", "Temp": "temperature",
          "Transfer": "transfer", "Package": "package", "Note": "note"}
 
 SEEDS, WRITABLE = data_dir()
@@ -74,6 +75,19 @@ if entry_type == "gravity":
         elif prev:
             note = f" Down {round((prev[-1].gravity - gravity) * 1000)} pts since {prev[-1].log_date:%m/%d}."
         st.caption(f"{att:.0f}% attenuated from OG {og:.3f}.{note}")
+
+elif entry_type == "volume":
+    item = st.pills("Which volume?", list(logbook.VOLUME_POINTS), default="into fermenter", key="vol_point") \
+        or "into fermenter"
+    amount = st.number_input("Gallons", min_value=0.0, max_value=20.0, value=None, step=0.05, format="%.2f",
+                             key="vol_gal")
+    if item == "into fermenter":
+        options["sync_volume"] = st.checkbox("Also set as the batch's volume into the fermenter", value=True)
+        if amount and batch.actual_og and batch.fermentables:
+            eff = 100 * calcs.brewhouse_efficiency(batch.fermentables, batch.actual_og, amount)
+            st.caption(f"With OG {batch.actual_og:.3f} that's {eff:.0f}% brewhouse efficiency.")
+    st.caption("Log water in, pre-boil, post-boil and into fermenter on brew day: they calibrate your "
+               "equipment's losses and efficiency.")
 
 elif entry_type == "dry_hop":
     batch_hops = list(dict.fromkeys(h.hop for h in batch.hop_additions))
@@ -143,6 +157,32 @@ for d in reversed(batch.timeline()):
     st.markdown(header + "\n" + "\n".join(lines))
 if not batch.log:
     st.caption("Nothing logged yet.")
+
+if WRITABLE and batch.log:
+    with st.expander("Fix a mistake"):
+        with open(SEEDS / "batch_log.csv", newline="") as fh:
+            raw = [r for r in csv.DictReader(fh) if r["batch_id"] == str(batch.batch_id)]
+        by_label = {}
+        for r in reversed(raw):
+            e = LogEntry(date.fromisoformat(r["log_date"]), r["entry_type"], r["item"] or None,
+                         float(r["amount"]) if r["amount"] else None, r["unit"] or None,
+                         float(r["gravity"]) if r["gravity"] else None,
+                         float(r["temp_f"]) if r["temp_f"] else None, r["notes"] or None, r.get("log_time") or None)
+            label = f"{e.log_date:%m/%d} {(e.log_time or '').strip()} · {e.text}".replace("  ", " ")
+            while label in by_label:
+                label += " "
+            by_label[label] = r
+        # Keys change whenever the entries do, so the picker starts on the newest entry and a stale
+        # selection (or a ticked confirmation) never carries over to a different entry.
+        version = f"{batch.batch_id}_{len(raw)}_{hash(tuple(tuple(r.values()) for r in raw)) & 0xffffff}"
+        pick = st.selectbox("Entry (newest first)", list(by_label), index=0, key=f"fix_pick_{version}")
+        sure = st.checkbox("Yes, delete this entry", key=f"fix_sure_{version}_{hash(pick) & 0xffffff}")
+        st.caption("Deleting removes the log entry only; anything it set on the batch (OG, keg date, volume) "
+                   "stays. Log the corrected entry afterwards.")
+        if st.button("Delete entry", disabled=not sure, key="fix_delete"):
+            logbook.delete_entry(SEEDS, by_label[pick])
+            st.session_state["flash"] = f"Deleted: {pick.strip()}"
+            st.rerun()
 
 if WRITABLE:
     with st.expander("Warehouse"):

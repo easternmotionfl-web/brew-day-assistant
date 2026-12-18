@@ -7,7 +7,7 @@ import time
 from datetime import datetime, timedelta
 
 import streamlit as st
-from common import recipe_files
+from common import recipe_files, start_batch_panel
 
 from brewday.plan import after_brew_day, build_plan, progress
 from brewday.recipe import load_recipe
@@ -120,6 +120,8 @@ else:
         st.markdown("\n".join(lines))
 
     clock()
+
+start_batch_panel(recipe, "bd_batch")
 
 with st.expander("After brew day"):
     st.markdown("\n".join(f"- {line}" for line in after_brew_day(recipe)))

@@ -167,3 +167,31 @@ def test_opened_recipe_saves_back_to_its_own_file(seeds, tmp_path, monkeypatch):
     assert sorted(p.name for p in mine.iterdir()) == ["house_pale.toml"]
     from brewday.recipe import load_recipe
     assert load_recipe(mine / "house_pale.toml").name == "House Pale"
+
+
+def test_start_batch_from_brew_day_opens_the_log_on_the_new_batch(seeds):
+    at = _app().run()
+    at.switch_page("views/brew_day.py").run()
+    at.selectbox(key="recipe").select("Citra Pale Ale (sample)").run()
+    at.button(key="bd_batch_start").click().run()
+    assert not at.exception
+    assert at.selectbox(key="batch").value == "#15 Citra Pale Ale"
+    assert any("Batch #15 Citra Pale Ale started" in s.value for s in at.success)
+
+
+def test_volume_entry_and_delete_from_the_log_screen(seeds):
+    at = _app().run()
+    at.switch_page("views/log.py").run()
+    at.button_group(key="entry_type").set_value("Volume").run()
+    at.number_input(key="vol_gal").set_value(5.25).run()
+    at.button(key="save").click().run()
+    assert not at.exception
+    with open(seeds / "batch_log.csv", newline="") as fh:
+        last = list(csv.DictReader(fh))[-1]
+    assert (last["entry_type"], last["item"], last["amount"]) == ("volume", "into fermenter", "5.25")
+    assert at.selectbox[-1].value.endswith("Volume 5.25 gal (into fermenter)")   # newest entry preselected
+    next(c for c in at.checkbox if c.label == "Yes, delete this entry").check().run()
+    at.button(key="fix_delete").click().run()
+    assert not at.exception
+    with open(seeds / "batch_log.csv", newline="") as fh:
+        assert all(r["entry_type"] != "volume" for r in csv.DictReader(fh))
