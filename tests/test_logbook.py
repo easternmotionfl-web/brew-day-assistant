@@ -147,3 +147,32 @@ def test_delete_entry_removes_exactly_one_row(seeds):
     after = rows(seeds / "batch_log.csv")
     assert len(after) == len(before) - 1 and after[-1] == before[-2]
     assert not logbook.delete_entry(seeds, {**target, "notes": "never logged"})
+
+
+def test_several_dry_hops_log_together_and_schedule_each(seeds):
+    hops = [("Citra", 2.0), ("Mosaic", 1.5), ("Galaxy", 0.5)]
+    result = logbook.save_dry_hops(14, date(2026, 11, 12), hops, seeds, log_time="18:30", temp_f=66,
+                                   notes="Day 2 charge", schedule_days=4, hop_names=HOPS)
+    log = [r for r in rows(seeds / "batch_log.csv") if r["entry_type"] == "dry_hop" and r["log_time"] == "18:30"]
+    assert [(r["item"], r["amount"], r["unit"]) for r in log] == [("Citra", "2", "oz"), ("Mosaic", "1.5", "oz"),
+                                                                  ("Galaxy", "0.5", "oz")]
+    assert (log[0]["temp_f"], log[0]["notes"]) == ("66", "Day 2 charge")
+    assert all(r["temp_f"] == "" and r["notes"] == "" for r in log[1:])
+    assert result.changes[0] == "Logged: dry hop 2 oz Citra, 1.5 oz Mosaic, 0.5 oz Galaxy on 2026-11-12"
+    scheduled = {r["hop"] for r in rows(seeds / "batch_hops.csv") if r["batch_id"] == "14" and r["hop_use"] == "dry_hop"}
+    assert {"Citra", "Mosaic", "Galaxy"} <= scheduled
+    day = next(d for d in load_history(seeds) if d.batch_id == 14).timeline()
+    text = next(d.entries for d in day if d.log_date == date(2026, 11, 12))
+    assert "Dry hop 2 oz Citra" in text and "Dry hop 1.5 oz Mosaic" in text
+
+
+@pytest.mark.parametrize("hops, message", [
+    ([], "at least one hop"),
+    ([("Citra", 2.0), ("Citra", 1.0)], "more than once"),
+    ([("Citra", 2.0), ("Mosaic", 0)], "Mosaic: Enter how much"),
+])
+def test_dry_hop_batch_is_all_or_nothing(seeds, hops, message):
+    before = (seeds / "batch_log.csv").read_text()
+    with pytest.raises(ValueError, match=message):
+        logbook.save_dry_hops(14, date(2026, 11, 12), hops, seeds)
+    assert (seeds / "batch_log.csv").read_text() == before

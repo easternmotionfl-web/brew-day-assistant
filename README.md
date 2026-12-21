@@ -42,7 +42,7 @@ flowchart LR
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev,warehouse,app]"
-make test             # 162 pytest tests
+make test             # 167 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
@@ -176,6 +176,7 @@ On **Log entry**, pick the batch, tap what happened (Gravity, Dry hop, Addition,
 
 - checks the entry the same way the warehouse tests do (plausible gravity, nothing before brew day, an item for dry hops and additions);
 - stamps the time, so same-day entries stay in order;
+- logs a dry hop of several varieties in one go: pick each hop, give each its own ounces, and it saves one line per hop at the same time (nothing is saved if any hop is missing an amount or picked twice);
 - shows attenuation so far and whether the reading matches the last one (ready to keg);
 - can set the batch's measured OG/FG from a reading labeled OG or FG, set the keg date when you package, and add a dry hop to the hop schedule (each is a checkbox).
 
@@ -292,7 +293,7 @@ How to fill in `batch_log`:
 |---|---|---|---|---|
 | Took a reading | `gravity` | optional label: `OG`, `FG`, `pre-boil` | | gravity (temp optional) |
 | Measured a brew-day volume | `volume` | `water in`, `pre-boil`, `post-boil` or `into fermenter` | `5.1`, `gal` (gal is the default) | |
-| Dry hopped | `dry_hop` | hop name (as in `batch_hops`) | `1`, `oz` (oz is the default) | |
+| Dry hopped | `dry_hop` | hop name (as in `batch_hops`); several varieties = one row each, same date and time | `1`, `oz` (oz is the default) | |
 | Added coffee, fruit, finings… | `addition` | what you added | `3.5`, `oz` | temp optional |
 | Changed temperature | `temperature` | | | temp_f |
 | Racked to secondary | `transfer` | `secondary` | | |

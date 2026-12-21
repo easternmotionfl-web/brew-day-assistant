@@ -5,6 +5,7 @@ same checks as the warehouse's `assert_batch_log_valid` test. Side effects are o
 
 - a gravity reading labeled OG or FG can update the batch's measured OG / FG in batches.csv;
 - a dry hop can be added to the hop schedule (batch_hops.csv), which IBUs and hop stats use;
+  `save_dry_hops` logs several hops added together (one row per hop, same date and time) in one go;
 - a package entry can set the batch's keg date;
 - a volume labeled "into fermenter" can set the batch's volume into the fermenter (so efficiency calculates).
 
@@ -182,6 +183,52 @@ def save_entry(entry: NewEntry, seed_dir: str | Path, *, sync_gravity: bool = Tr
     if entry.entry_type == "dry_hop" and schedule_days is not None:
         result.changes += _add_dry_hop(seed_dir, entry, schedule_days)
     return result
+
+
+def save_dry_hops(batch_id: int, log_date: date, hops: list[tuple[str, float | None]], seed_dir: str | Path, *,
+                  log_time: str | None = None, temp_f: float | None = None, notes: str | None = None,
+                  schedule_days: float | None = None, hop_names: set[str] | None = None) -> SaveResult:
+    """Log a dry hop of one or more varieties as one entry per hop, all with the same date and time.
+
+    All or nothing: if any hop fails validation (no amount, picked twice...) nothing is written. The
+    temperature and note go on the first row so the timeline doesn't repeat them. With schedule_days,
+    each hop not already scheduled as a dry hop is added to batch_hops.csv.
+    """
+    seed_dir = Path(seed_dir)
+    entries, errors = dry_hop_entries(batch_id, log_date, hops, seed_dir, log_time=log_time, temp_f=temp_f,
+                                      notes=notes, hop_names=hop_names)
+    if errors:
+        raise ValueError(" ".join(errors))
+    path = ensure_log_file(seed_dir)
+    rows = [entry_row(e) for e in entries]
+    with open(path, "a", newline="") as fh:
+        csv.DictWriter(fh, fieldnames=LOG_COLUMNS, lineterminator="\n").writerows(rows)
+    what = ", ".join(f"{r['amount']} oz {r['item']}" for r in rows)
+    result = SaveResult(rows[0], [f"Logged: dry hop {what} on {rows[0]['log_date']}"])
+    if schedule_days is not None:
+        for e in entries:
+            result.changes += _add_dry_hop(seed_dir, e, schedule_days)
+    return result
+
+
+def dry_hop_entries(batch_id: int, log_date: date, hops: list[tuple[str, float | None]], seed_dir: str | Path, *,
+                    log_time: str | None = None, temp_f: float | None = None, notes: str | None = None,
+                    hop_names: set[str] | None = None) -> tuple[list[NewEntry], list[str]]:
+    """The entries save_dry_hops would write, and the errors that would stop it (warnings are left to validate)."""
+    errors: list[str] = []
+    if not hops:
+        return [], ["Pick at least one hop."]
+    names = [_clean(h) for h, _ in hops]
+    dupes = sorted({n for n in names if n and names.count(n) > 1})
+    if dupes:
+        errors.append(f"{', '.join(dupes)} is picked more than once; enter the total amount once.")
+    entries = [NewEntry(batch_id, log_date, "dry_hop", log_time=log_time, item=h, amount=oz,
+                        temp_f=temp_f if i == 0 else None, notes=notes if i == 0 else None)
+               for i, (h, oz) in enumerate(hops)]
+    for e in entries:
+        errs, _ = validate(e, seed_dir, hop_names)
+        errors += [f"{e.item}: {m}" if e.item and "oz" in m else m for m in errs]
+    return entries, list(dict.fromkeys(errors))
 
 
 def _update_batch(seed_dir: Path, batch_id: int, updates: dict) -> list[str]:

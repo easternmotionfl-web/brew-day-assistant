@@ -214,3 +214,20 @@ def test_volume_entry_and_delete_from_the_log_screen(seeds):
 def test_multiselects_hide_the_clear_all_button(seeds):
     at = _app().run()
     assert any('[aria-label="Clear all"]{display:none}' in m.value for m in at.markdown)
+
+
+def test_dry_hop_entry_logs_several_hops_at_once(seeds):
+    at = _app().run()
+    at.switch_page("views/log.py").run()
+    at.button_group(key="entry_type").set_value("Dry hop").run()
+    at.multiselect(key="hops").set_value(["Citra", "Mosaic"]).run()
+    at.number_input(key="hop_oz_Citra").set_value(2.0).run()
+    at.number_input(key="hop_oz_Mosaic").set_value(1.0).run()
+    assert any("Total 3 oz across 2 hops" in c.value for c in at.caption)
+    at.button(key="save").click().run()
+    assert not at.exception
+    with open(seeds / "batch_log.csv", newline="") as fh:
+        last = list(csv.DictReader(fh))[-2:]
+    assert [(r["entry_type"], r["item"], r["amount"]) for r in last] == [("dry_hop", "Citra", "2"),
+                                                                          ("dry_hop", "Mosaic", "1")]
+    assert last[0]["log_time"] == last[1]["log_time"]
