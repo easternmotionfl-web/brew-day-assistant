@@ -92,13 +92,26 @@ elif entry_type == "volume":
 elif entry_type == "dry_hop":
     batch_hops = list(dict.fromkeys(h.hop for h in batch.hop_additions))
     names = batch_hops + sorted(hop_names - set(batch_hops))
-    item = st.selectbox("Hop", names, key="hop", accept_new_options=True)
-    amount = st.number_input("Amount (oz)", min_value=0.0, value=1.0, step=0.25, format="%g", key="hop_oz")
+    planned = [h.hop for h in batch.hop_additions if h.use == "dry_hop"]
+    picked = st.multiselect("Hops", names, default=list(dict.fromkeys(planned)) or None, key="hops",
+                            accept_new_options=True,
+                            help="Pick every variety going in together; each gets its own amount.")
+    oz_default = {h.hop: h.oz for h in batch.hop_additions if h.use == "dry_hop"}
+    dry_hops = []
+    cols = st.columns(min(len(picked), 3) or 1)
+    for i, hop in enumerate(picked):
+        oz = cols[i % len(cols)].number_input(f"{hop} (oz)", min_value=0.0, value=float(oz_default.get(hop, 1.0)),
+                                              step=0.25, format="%g", key=f"hop_oz_{hop}")
+        dry_hops.append((hop, oz))
+    if len(dry_hops) > 1:
+        st.caption(f"Total {sum(oz or 0 for _, oz in dry_hops):g} oz across {len(dry_hops)} hops, "
+                   "saved as one line per hop at the same time.")
     temp_f = st.number_input("Temp °F (optional)", value=None, step=1.0, format="%g", key="temp_d")
-    scheduled = any(h.hop == item and h.use == "dry_hop" for h in batch.hop_additions)
-    if scheduled:
+    unscheduled = [h for h in picked if h not in planned]
+    if picked and not unscheduled:
         st.caption("Already in this batch's hop schedule.")
-    elif st.checkbox("Add to the hop schedule (used for hop stats)", value=True):
+    elif unscheduled and st.checkbox(f"Add {', '.join(unscheduled)} to the hop schedule (used for hop stats)",
+                                     value=True):
         options["schedule_days"] = st.number_input("Days in contact", min_value=1.0, value=4.0, step=1.0,
                                                    format="%g")
 
@@ -125,7 +138,12 @@ notes = st.text_area("Note" if entry_type == "note" else "Notes (optional)",
 entry = logbook.NewEntry(batch_id=batch.batch_id, log_date=log_date, entry_type=entry_type,
                          log_time=log_time.strftime("%H:%M") if log_time else None, item=item,
                          amount=amount, unit=unit, gravity=gravity, temp_f=temp_f, notes=notes)
-errors, warnings = logbook.validate(entry, SEEDS, hop_names)
+if entry_type == "dry_hop":
+    hop_entries, errors = logbook.dry_hop_entries(batch.batch_id, log_date, dry_hops, SEEDS, log_time=entry.log_time,
+                                                  temp_f=temp_f, notes=notes, hop_names=hop_names)
+    warnings = list(dict.fromkeys(w for e in hop_entries for w in logbook.validate(e, SEEDS, hop_names)[1]))
+else:
+    errors, warnings = logbook.validate(entry, SEEDS, hop_names)
 for w in warnings:
     st.warning(w)
 
@@ -134,8 +152,14 @@ if st.button("Save entry", type="primary", width="stretch", key="save"):
         for e in errors:
             st.error(e)
     elif not WRITABLE:
-        st.info("Demo mode, not saved. This row would be added:\n\n"
-                + ",".join(str(v) for v in logbook.entry_row(entry).values()))
+        rows = [logbook.entry_row(e) for e in hop_entries] if entry_type == "dry_hop" else [logbook.entry_row(entry)]
+        st.info("Demo mode, not saved. " + ("These rows" if len(rows) > 1 else "This row") + " would be added:\n\n"
+                + "\n\n".join(",".join(str(v) for v in r.values()) for r in rows))
+    elif entry_type == "dry_hop":
+        result = logbook.save_dry_hops(batch.batch_id, log_date, dry_hops, SEEDS, log_time=entry.log_time,
+                                       temp_f=temp_f, notes=notes, hop_names=hop_names, **options)
+        st.session_state["flash"] = "  \n".join(result.changes)
+        st.rerun()
     else:
         result = logbook.save_entry(entry, SEEDS, hop_names=hop_names, **options)
         st.session_state["flash"] = "  \n".join(result.changes)
