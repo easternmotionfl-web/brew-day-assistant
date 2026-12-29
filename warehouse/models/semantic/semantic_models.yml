@@ -75,6 +75,8 @@ semantic_models:
           time_granularity: day
       - name: taster
         type: categorical
+      - name: rater_type
+        type: categorical
     measures:
       - name: tasting_count
         agg: count

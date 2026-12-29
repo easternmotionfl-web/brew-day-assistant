@@ -74,6 +74,11 @@ select
     t.avg_flavor,
     t.avg_mouthfeel,
     t.avg_overall,
+    t.brewer_avg_overall,
+    t.guest_avg_overall,
+    coalesce(t.brewer_tasting_count, 0)                        as brewer_tasting_count,
+    coalesce(t.guest_tasting_count, 0)                         as guest_tasting_count,
+    t.guest_weight,
     t.brew_again_rate,
     t.tasting_notes,
     case when t.avg_overall is not null

@@ -217,6 +217,7 @@ def main() -> None:
         for taster, aroma, flavor, mouthfeel, overall, note, again in notes:
             tasting_id += 1
             tastings.append({"tasting_id": tasting_id, "batch_id": bid, "taster": taster,
+                             "rater_type": "brewer" if taster == "Brandon" else "guest",
                              "aroma": aroma, "flavor": flavor, "mouthfeel": mouthfeel,
                              "overall": overall, "would_brew_again": str(again).lower(),
                              "notes": note})

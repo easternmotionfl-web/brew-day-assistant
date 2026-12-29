@@ -5,6 +5,11 @@
 #               built into a separate warehouse/brewday_private.duckdb.
 DATA ?= sample
 
+# How much guests' ratings count in a beer's score, 0-1 (rest is yours): make app GUEST_WEIGHT=0.5
+ifdef GUEST_WEIGHT
+export BREWDAY_GUEST_WEIGHT := $(GUEST_WEIGHT)
+endif
+
 # Use your local BJCP style data (warehouse/seeds_bjcp/, git-ignored) when it's there.
 ifneq ($(wildcard warehouse/seeds_bjcp/style_guide_bjcp.csv),)
 export BREWDAY_BJCP_SEEDS ?= seeds_bjcp

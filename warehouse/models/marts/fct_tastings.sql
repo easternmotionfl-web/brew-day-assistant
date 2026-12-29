@@ -7,6 +7,7 @@ select
     b.style_family,
     b.brew_date,
     t.taster,
+    t.rater_type,
     t.aroma,
     t.flavor,
     t.mouthfeel,

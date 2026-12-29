@@ -23,7 +23,13 @@ models:
       - name: pints_packaged
         description: 16 oz pours after keg loss (vars pour_oz, keg_loss_gal). Null until packaged.
       - name: avg_overall
-        description: Average overall tasting score (1-5). Null until someone tastes it.
+        description: >
+          Overall tasting score (1-5): the brewer's and guests' averages blended by the guest weight
+          (BREWDAY_GUEST_WEIGHT, default 0.25); whichever side rated if only one did. Null until someone tastes it.
+      - name: brewer_avg_overall
+        description: Your own average overall score.
+      - name: guest_avg_overall
+        description: Friends', family's and customers' average overall score.
       - name: attenuation_status
         description: below / within / above the yeast's published attenuation range. Null if the yeast isn't in the reference table.
         tests:

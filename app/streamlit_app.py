@@ -1,4 +1,4 @@
-"""Brew Day Assistant app: Home, Log entry, Brew day.
+"""Brew Day Assistant app: Home, Log entry, Brew day, Recipes, Rate (guests get Rate only, via QR code).
 
     make app DATA=private      # your real batches (saved to warehouse/seeds_private/)
     make app                   # sample data, read-only demo
@@ -25,10 +25,19 @@ st.markdown("<style>.block-container{padding-top:2.5rem;max-width:600px}"
             '[data-testid="stMultiSelect"] [aria-label="Clear all"]{display:none}</style>',
             unsafe_allow_html=True)
 
-page = st.navigation([
-    st.Page("views/home.py", title="Home", icon=":material/home:", default=True),
-    st.Page("views/log.py", title="Log entry", icon=":material/edit_note:"),
-    st.Page("views/brew_day.py", title="Brew day", icon=":material/timer:"),
-    st.Page("views/recipes.py", title="Recipes", icon=":material/menu_book:"),
-], position="top")
+# Guest mode: the QR code at the tap opens /rate?guest=1, which shows the rating form and nothing else
+# (no navigation to the log, recipes or brew day). It lasts for that browser session.
+if st.query_params.get("guest") == "1":
+    st.session_state["guest_mode"] = True
+rate = st.Page("views/rate.py", title="Rate", icon=":material/star:", url_path="rate")
+if st.session_state.get("guest_mode"):
+    page = st.navigation([rate], position="hidden")
+else:
+    page = st.navigation([
+        st.Page("views/home.py", title="Home", icon=":material/home:", default=True),
+        st.Page("views/log.py", title="Log entry", icon=":material/edit_note:"),
+        st.Page("views/brew_day.py", title="Brew day", icon=":material/timer:"),
+        st.Page("views/recipes.py", title="Recipes", icon=":material/menu_book:"),
+        rate,
+    ], position="top")
 page.run()

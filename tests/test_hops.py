@@ -64,10 +64,10 @@ def test_aroma_similarity():
 
 
 def test_hop_pairings_match_dbt():
-    # mart_hop_pairings on the sample data: Citra + Mosaic in 2 batches averaging 4.32.
+    # mart_hop_pairings on the sample data (default guest weight 0.25): Citra + Mosaic in 2 batches, 4.36.
     pairs = {(a, b): (sc, n) for a, b, sc, n in hop_pairings(load_history(SEEDS))}
-    assert pairs[("Citra", "Mosaic")] == (4.32, 2)
-    assert pairs[("Citra", "Magnum")] == (4.28, 3)
+    assert pairs[("Citra", "Mosaic")] == (4.36, 2)
+    assert pairs[("Citra", "Magnum")] == (4.31, 3)
 
 
 def test_license_files_shipped():

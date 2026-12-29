@@ -84,6 +84,10 @@ models:
     columns:
       - name: tasting_id
         tests: [unique, not_null]
+      - name: rater_type
+        description: brewer (you) or guest (friends, family, customers). Blank in older files = brewer.
+        tests:
+          - accepted_values: {arguments: {values: ['brewer', 'guest']}}
       - name: batch_id
         tests:
           - relationships: {arguments: {to: ref('stg_batches'), field: batch_id}}
