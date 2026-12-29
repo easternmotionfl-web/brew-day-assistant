@@ -41,6 +41,8 @@ if on_tap:
     for b in reversed(on_tap):
         abv = f"{b.abv:.1f}%" if b.abv is not None else "ABV —"
         rating = f" · rated {b.overall:.1f}/5" if b.overall is not None else ""
+        if b.guest_count:
+            rating += f" ({b.guest_count} guest rating{'s' if b.guest_count > 1 else ''})"
         st.markdown(f"**{b.name}**  \n{b.style} · {abv}{rating}")
 
 recs = recommend(batches, hop_varieties=load_hop_varieties(), yeasts=load_yeasts(),

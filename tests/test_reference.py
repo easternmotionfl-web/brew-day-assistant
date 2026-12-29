@@ -109,13 +109,14 @@ def test_style_pairings_traditional_lists():
 
 
 def test_proven_off_list_pairings_come_from_history():
-    # Sample data: East Kent Goldings isn't a listed American Porter hop, but Black Creek Porter used it (4.4).
+    # Sample data: East Kent Goldings isn't a listed American Porter hop, but Black Creek Porter used it
+    # (4.45: brewer and guest scores blended at the default guest weight).
     from brewday.reference import pairings_for_style, style_pairings
 
     batches = load_history(SEEDS)
     pairs = {p.ingredient: p for p in pairings_for_style("American Porter", load_yeasts(), load_hop_varieties(), batches)}
     ekg = pairs["East Kent Goldings"]
-    assert (ekg.fit_source, ekg.tier, ekg.avg_in_style) == ("proven_off_list", 1, 4.4)
+    assert (ekg.fit_source, ekg.tier, ekg.avg_in_style) == ("proven_off_list", 1, 4.45)
     assert pairs["SafAle US-05"].fit_source == "traditional_and_proven"
     assert pairs["Chinook"].fit_source == "traditional"
     assert style_pairings("American Porter", load_yeasts(), load_hop_varieties(), batches)[1][0] == "East Kent Goldings"

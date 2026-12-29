@@ -231,3 +231,37 @@ def test_dry_hop_entry_logs_several_hops_at_once(seeds):
     assert [(r["entry_type"], r["item"], r["amount"]) for r in last] == [("dry_hop", "Citra", "2"),
                                                                           ("dry_hop", "Mosaic", "1")]
     assert last[0]["log_time"] == last[1]["log_time"]
+
+
+def test_guest_link_shows_only_the_rating_form_and_saves_a_guest_rating(seeds):
+    at = _app()
+    at.query_params["guest"] = "1"
+    at.run()
+    assert not at.exception
+    assert at.title[0].value == "Rate a beer"
+    assert not any(b.label == "Download QR (PNG) to print" for b in at.get("download_button"))
+    at.text_input[0].set_value("Aunt Sue")
+    at.radio[0].set_value("Yes")
+    at.button[0].click().run()
+    assert not at.exception
+    with open(seeds / "tastings.csv", newline="") as fh:
+        last = list(csv.DictReader(fh))[-1]
+    assert (last["taster"], last["rater_type"], last["would_brew_again"]) == ("Aunt Sue", "guest", "true")
+    assert any("Thanks, Aunt Sue" in m.value for m in at.success)
+
+
+def test_rate_screen_for_the_brewer_shows_scores_and_qr(seeds):
+    at = _app().run()
+    at.switch_page("views/rate.py").run()
+    assert not at.exception
+    assert at.title[0].value == "Rate"
+    assert at.text_input(key="rate_qr_url").value.endswith("/rate?guest=1")
+    assert any("guest" in e.label for e in at.expander)
+    beer = at.selectbox[0]
+    beer.select_index(len(beer.options) - 1)        # still fermenting, not rated yet
+    at.radio[0].set_value("No")
+    at.button[0].click().run()                      # name defaults to the brewer
+    assert not at.exception
+    with open(seeds / "tastings.csv", newline="") as fh:
+        last = list(csv.DictReader(fh))[-1]
+    assert (last["taster"], last["rater_type"]) == ("Brandon", "brewer")

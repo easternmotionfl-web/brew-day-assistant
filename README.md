@@ -31,8 +31,9 @@ flowchart LR
 | `equipment/*.toml` | Reusable equipment profiles: volumes, losses, heat-up times, chiller type, pump, hop basket |
 | `src/brewday/reference.py` | Yeast and hop reference specs: attenuation and temperature ranges per strain, alpha range and flavor families per hop variety |
 | `src/brewday/logbook.py` | Saves log entries: validates them like the warehouse tests, appends to `batch_log.csv`, and (when you tick the box) updates the batch's OG/FG, keg date or hop schedule |
+| `src/brewday/ratings.py` | Brewer and guest ratings: saves a rating (scores 1-5, one per person per beer) and blends the brewer's and guests' averages into a beer's score with your guest weight (same rule as the warehouse) |
 | `src/brewday/builder.py` | Recipe builder: style targets and process values, ingredient recommendations ranked with your history, a first draft that hits the style on your measured efficiency, TOML writer |
-| `app/` | Phone-friendly Streamlit app: Home, Log entry, Brew day (timer over `plan.build_plan`), Recipes (builder), on top of `logbook`, `history` and `builder` |
+| `app/` | Phone-friendly Streamlit app: Home, Log entry, Brew day (timer over `plan.build_plan`), Recipes (builder), Rate (brewer and guest ratings, guest QR code), on top of `logbook`, `history`, `builder` and `ratings` |
 | `src/brewday/history.py` | Loads your batch log; fermentation timeline per batch (days numbered from brew day, attenuation so far, stable-gravity check) |
 | `src/brewday/recommend.py` | Rebrew picks, new styles in your best-rated family, best-performing hops plus an untried hop with a similar flavor profile, yeast that finished short of spec, process fixes mined from tasting notes, efficiency drift |
 | `warehouse/` | dbt project on DuckDB: seeds → staging → intermediate → marts, 80 data tests, semantic models + 12 metrics |
@@ -42,7 +43,7 @@ flowchart LR
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev,warehouse,app]"
-make test             # 167 pytest tests
+make test             # 186 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
@@ -158,7 +159,7 @@ With no argument it shows your latest batch; pass a batch id or part of its name
 make app DATA=private
 ```
 
-Streamlit prints a **Network URL**; open it on your phone (same Wi-Fi) and add it to your home screen. Three screens:
+Streamlit prints a **Network URL**; open it on your phone (same Wi-Fi) and add it to your home screen. The screens:
 
 - **Home:** what's fermenting (day, OG, latest gravity, attenuation, ready-to-keg status), what's on tap, and what to brew next from `recommend`.
 - **Log entry** (below).
@@ -166,6 +167,9 @@ Streamlit prints a **Network URL**; open it on your phone (same Wi-Fi) and add i
 - **Start a batch** from Brew day or Recipes: pick the brew date and the app adds the batch with the recipe's grain bill, hop schedule and targets, then opens Log entry on it. On brew day, log **Volume** entries (water in, pre-boil, post-boil, into fermenter) alongside your gravity readings; "into fermenter" fills in the batch's volume, so efficiency calculates as soon as you have an OG, and the volumes build up the data for calibrating your equipment profile.
 - **Fix a mistake** (on Log entry): pick an entry, confirm, delete it, then log the corrected one.
 - **Recipes:** build a recipe from a style, or open one of yours to edit. The Fermentables, Yeast and Hops tabs show the style's suggestions, with each hop tagged by its traditional role (bittering, flavor / aroma, or both). The draft form lets you pick the fermentables, yeast, bittering hops and flavor / aroma hops: the style's grain bill comes pre-selected, malts you add get a typical starting share (crystal or specialty ~5%, roast ~3%, adjunct ~10%), and the base malt scales to hit the style's OG. The multiselects have no clear-all button, so one mis-tap can't wipe the list; remove picks one at a time with each chip's own x.
+- **Rate:** score a beer 1-5 for aroma, flavor, mouthfeel and overall, plus would you brew (or drink) it again, as the **brewer** or for a **guest**. Below the form: every beer's score, your rating, the guests' average and count, and each rating's comments.
+  - **Guests at the tap:** print the **QR code** from the Rate screen and tape it to the tap or keezer. It opens `/rate?guest=1` on your Wi-Fi: the rating form only (no log, recipes or brew day), saved as a guest rating, with a fresh form for the next person. Guests need to be on your Wi-Fi with the app running. One rating per person per beer.
+  - **Weighting:** a beer's score = (1 - w) × your rating + w × the guests' average when both have rated; whichever side rated if only one did. w is the guest weight, 0.25 by default, so your palate drives recommendations and guests nudge them. Change it with `make app DATA=private GUEST_WEIGHT=0.5` (and the same on `make build` for the warehouse); `fct_batches` keeps `brewer_avg_overall`, `guest_avg_overall` and the counts alongside the blended `avg_overall`.
   - Pick a style and you get its ranges (BJCP when you have it locally, else Brewers Association) with a target for each, the style's process values (mash temperature, boil, fermentation temperature, carbonation) and a brewing tip.
   - Recommended fermentables, yeasts and hops, each labeled **Proven for you** (brewed in this style and rated 4+), **Traditional** or **Worth a try**, with a reason. Things you've already brewed in the style come first.
   - **Build draft** scales the style's typical grain bill to the target OG on your *measured* efficiency, adjusts the color malts toward the style's SRM, sizes the bittering hops (one or several, sharing the bitterness evenly) to the target IBU and adds late, whirlpool and dry hops by the style's amounts per gallon. It also flags an expected FG outside the style.
@@ -187,16 +191,16 @@ Everything is written to your CSVs, so `brewday log` and the next `make build` s
 ```
 $ brewday recommend
 1. [rebrew] Rebrew Citra Pale Ale v2
-   Scored 4.6/5 and tasters want it again, but you haven't brewed an American Pale Ale since Feb 2026.
+   Scored 4.7/5 and tasters want it again, but you haven't brewed an American Pale Ale since Feb 2026.
 4. [new_style] Try a Schwarzbier
    Your Dark beers average 4.3/5 across 3 batches, and you haven't brewed a Schwarzbier yet. Fits: SafLager W-34/70 yeast, Magnum and Hallertau hops.
-8. [ingredient] Try Bru-1 next to Mosaic
+9. [ingredient] Try Bru-1 next to Mosaic
    Bru-1 (United States; citrus, eucalyptus, fennel) shares tropical and pine character with Mosaic, and you haven't brewed with it yet.
-9. [process] Raise mash temp on beers that came out thin
+10. [process] Raise mash temp on beers that came out thin
    2 batches called thin or watery (First Light Blonde, Mosaic Haze); they mashed at 152°F on average.
-12. [process] Help SafAle US-05 finish drier
+13. [process] Help SafAle US-05 finish drier
    SafAle US-05 finished below its 78-82% attenuation spec on 4 of 7 batches (avg 75%, mashed at 153°F).
-13. [equipment] Set your recipe efficiency to about 66%
+14. [equipment] Set your recipe efficiency to about 66%
    Your last 5 batches came in 6.1 points under target, so your OGs are consistently off.
 ```
 
@@ -284,7 +288,7 @@ efficiency = 0.68   # override after measuring a few batches
 | `batches` | one row per batch | style, family, dates, target vs. actual OG/FG, mash temp, yeast, volumes, cost |
 | `batch_fermentables` | one row per grain/sugar | lbs, ppg, °L, mashed? |
 | `batch_hops` | one row per addition | oz, alpha %, use (boil / whirlpool / dry_hop), minutes or day |
-| `tastings` | one row per taster per batch | aroma, flavor, mouthfeel, overall (1-5), brew again?, notes |
+| `tastings` | one row per taster per batch | rater_type (`brewer` or `guest`), aroma, flavor, mouthfeel, overall (1-5), brew again?, notes |
 | `batch_log` | one row per log entry, only on days something happened | date, time (optional, orders same-day entries), entry type (gravity / temperature / dry_hop / addition / transfer / package / note), item, amount + unit, gravity, temp °F, notes |
 
 How to fill in `batch_log`:

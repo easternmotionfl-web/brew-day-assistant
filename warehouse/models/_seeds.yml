@@ -37,7 +37,9 @@ seeds:
         temp_f: double
         notes: varchar
   - name: tastings
-    description: Tasting scores (1-5) and notes.
+    description: >
+      Tasting scores (1-5) and notes. rater_type = brewer (you) or guest (friends, family, customers);
+      one rating per taster per batch.
     config:
       column_types:
         tasting_id: integer

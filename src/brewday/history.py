@@ -228,8 +228,29 @@ class Batch:
 
     @property
     def overall(self) -> float | None:
-        vals = [s["overall"] for s in self.scores]
-        return mean(vals) if vals else None
+        """Brewer and guest averages blended by the guest weight (brewday.ratings; = fct_batches.avg_overall)."""
+        from .ratings import blend, round2
+        v = blend(self._overall_by("brewer"), self._overall_by("guest"))
+        return None if v is None else round2(v)
+
+    def _overall_by(self, rater_type: str) -> list[float]:
+        return [s["overall"] for s in self.scores if s.get("rater_type", "brewer") == rater_type]
+
+    @property
+    def brewer_overall(self) -> float | None:
+        from .ratings import round2
+        vals = self._overall_by("brewer")
+        return round2(mean(vals)) if vals else None
+
+    @property
+    def guest_overall(self) -> float | None:
+        from .ratings import round2
+        vals = self._overall_by("guest")
+        return round2(mean(vals)) if vals else None
+
+    @property
+    def guest_count(self) -> int:
+        return len(self._overall_by("guest"))
 
     @property
     def tasting_notes(self) -> str:
@@ -237,7 +258,9 @@ class Batch:
 
     @property
     def brew_again(self) -> bool:
-        return any(s["would_brew_again"] for s in self.scores)
+        """Your call when you've rated it; otherwise whether any guest would drink it again."""
+        own = [s for s in self.scores if s.get("rater_type", "brewer") == "brewer"]
+        return any(s["would_brew_again"] for s in (own or self.scores))
 
 
 def _opt_float(value: str | None) -> float | None:
@@ -286,6 +309,8 @@ def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR
     for row in _read(seed_dir / "tastings.csv"):
         scores[int(row["batch_id"])].append({
             "overall": float(row["overall"]),
+            "rater_type": (row.get("rater_type") or "brewer").strip().lower() or "brewer",
+            "taster": row["taster"].strip(),
             "mouthfeel": float(row["mouthfeel"]),
             "would_brew_again": row["would_brew_again"].strip().lower() == "true",
             "notes": row["notes"],
