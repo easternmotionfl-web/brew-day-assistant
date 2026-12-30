@@ -265,3 +265,45 @@ def test_rate_screen_for_the_brewer_shows_scores_and_qr(seeds):
     with open(seeds / "tastings.csv", newline="") as fh:
         last = list(csv.DictReader(fh))[-1]
     assert (last["taster"], last["rater_type"]) == ("Brandon", "brewer")
+
+
+def test_packaged_batch_shows_its_plan_and_goes_on_tap_from_home(seeds):
+    from datetime import date
+
+    from brewday import logbook
+    logbook.save_entry(logbook.NewEntry(14, date(2026, 12, 1), "package", item="keg", temp_f=40), seeds)
+    at = _app().run()
+    assert not at.exception
+    assert any("CO₂ target" == m.label for m in at.metric)
+    at.button(key="tap_14").click().run()
+    assert not at.exception
+    with open(seeds / "batches.csv", newline="") as fh:
+        row = next(r for r in csv.DictReader(fh) if r["batch_id"] == "14")
+    assert row["tapped_date"] == date.today().isoformat()
+    assert any("On tap" in m.value for m in at.markdown)
+
+
+def test_package_form_previews_the_carbonation_plan(seeds):
+    at = _app().run()
+    at.switch_page("views/log.py").run()
+    at.button_group(key="entry_type").set_value("Package").run()
+    at.button_group(key="package_into").set_value("can").run()
+    assert not at.exception
+    assert any("Set and forget" in m.value and "then can it cold" in m.value for m in at.markdown)
+
+
+def test_log_screen_on_an_on_tap_batch(seeds):
+    at = _app().run()
+    at.switch_page("views/log.py").run()
+    at.selectbox(key="batch").select_index(1).run()       # newest first: #13, on tap in the sample data
+    assert not at.exception
+    assert any("On tap since" in c.value for c in at.caption)
+
+
+def test_home_summary_shows_the_brewery_and_totals(seeds):
+    (seeds / "brewery.toml").write_text('[brewery]\nname = "The Brewdio"\n')
+    at = _app().run()
+    assert not at.exception
+    assert at.title[0].value == "The Brewdio"
+    m = {x.label: x.value for x in at.metric}
+    assert (m["Beers brewed"], m["Beers rated"]) == ("14", "13") and m["Avg rating"].endswith("/5")

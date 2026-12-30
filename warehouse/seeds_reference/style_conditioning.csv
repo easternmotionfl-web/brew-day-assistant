@@ -1,0 +1,42 @@
+style,condition_days,drink_within_weeks,package_tip
+American Pale Ale,7,8,Serve fresh and cold: hop aroma fades after 6-8 weeks. Pull keg dry hops after 4-5 days so they don't turn grassy.
+American IPA,7,8,Serve fresh and cold: hop aroma fades after 6-8 weeks. Pull keg dry hops after 4-5 days so they don't turn grassy.
+Hazy IPA,5,6,"Drink it within a month or so: oxygen turns hazies dull and brown fast. Closed transfer, purge the keg, keep it cold. Pull keg dry hops after 4-5 days."
+West Coast IPA,7,8,Serve fresh and cold: hop aroma fades after 6-8 weeks. Pull keg dry hops after 4-5 days so they don't turn grassy.
+Session IPA,5,6,Serve fresh and cold: hop aroma fades after 6-8 weeks. Pull keg dry hops after 4-5 days so they don't turn grassy.
+Double IPA,10,8,Serve fresh and cold: hop aroma fades after 6-8 weeks. Pull keg dry hops after 4-5 days so they don't turn grassy.
+English IPA,14,12,Fuller malt backbone; give it 2 weeks and drink within about 3 months for the best hop character.
+Irish Stout,10,20,Ready quickly; serve on the low side of carbonation (or nitro) for the classic creamy pour.
+American Porter,14,26,Roast and coffee notes mellow over the first 2-4 weeks; holds well for months cold.
+Oatmeal Stout,14,26,Roast and coffee notes mellow over the first 2-4 weeks; holds well for months cold.
+Brown Ale,14,16,Roast and coffee notes mellow over the first 2-4 weeks; holds well for months cold.
+Schwarzbier,28,20,Lager it cold for 4+ weeks; the roast stays smooth and the finish dries out.
+American Stout,14,26,Roast and coffee notes mellow over the first 2-4 weeks; holds well for months cold.
+Imperial Stout,45,104,"Big beers need time: 1-3 months cold softens the alcohol and roast, and it keeps for a year or more."
+Sweet Stout,14,20,Roast and coffee notes mellow over the first 2-4 weeks; holds well for months cold.
+English Porter,14,26,Roast and coffee notes mellow over the first 2-4 weeks; holds well for months cold.
+Czech Pilsner,28,20,Lager it near freezing (32-38°F) for 4+ weeks before serving; it keeps clearing and smoothing.
+German Pils,28,20,Lager it near freezing (32-38°F) for 4+ weeks before serving; it keeps clearing and smoothing.
+Helles,28,20,Lager it near freezing (32-38°F) for 4+ weeks before serving; it keeps clearing and smoothing.
+Vienna Lager,28,20,Lager it near freezing (32-38°F) for 4+ weeks before serving; it keeps clearing and smoothing.
+Mexican Lager,21,16,Lager it near freezing (32-38°F) for 4+ weeks before serving; it keeps clearing and smoothing.
+California Common,14,16,Lager yeast fermented warm: needs about 2 weeks cold rather than a full lagering.
+Belgian Blonde,21,26,"Gets better with 3+ weeks of conditioning. Carbonation runs high, so check your keg, lines and faucet can handle it."
+Saison,14,26,Dry and highly carbonated; check your keg and lines handle 3+ volumes.
+Belgian Dubbel,28,39,Rich and strong: 4+ weeks rounds out the dark-fruit and alcohol; keeps well for many months.
+Witbier,7,10,Serve young while the orange peel and coriander are bright.
+Farmhouse Ale,14,26,"Gets better with 3+ weeks of conditioning. Carbonation runs high, so check your keg, lines and faucet can handle it."
+Amber Ale,14,16,Malt flavors round out after about 2 weeks; good for 3-4 months.
+ESB,14,16,Malt flavors round out after about 2 weeks; good for 3-4 months.
+Scottish Export,14,16,Malt flavors round out after about 2 weeks; good for 3-4 months.
+Oktoberfest,35,20,Lager it cold for 4-6 weeks; it peaks right around 6-8 weeks after packaging.
+Best Bitter,14,16,Malt flavors round out after about 2 weeks; good for 3-4 months.
+Irish Red Ale,14,16,Malt flavors round out after about 2 weeks; good for 3-4 months.
+Hefeweizen,7,8,"Serve young: banana, clove and fresh-bread character fade after about 6 weeks."
+American Wheat,7,8,"Serve young: banana, clove and fresh-bread character fade after about 6 weeks."
+Dunkelweizen,7,10,"Serve young: banana, clove and fresh-bread character fade after about 6 weeks."
+Weizenbock,21,26,"Stronger than a hefe; 3 weeks lets the alcohol settle, and it holds its character longer."
+Blonde Ale,10,12,"Clears and smooths after 1-2 weeks cold; clean beers show off any oxygen, so purge the keg well."
+Cream Ale,14,12,"Clears and smooths after 1-2 weeks cold; clean beers show off any oxygen, so purge the keg well."
+Gose,10,26,Stable once packaged; the acidity keeps it good for 6-12 months.
+Berliner Weisse,10,52,Stable once packaged; the acidity keeps it good for 6-12 months.

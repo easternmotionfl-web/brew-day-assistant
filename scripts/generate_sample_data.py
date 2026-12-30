@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from brewday import calcs  # noqa: E402
+from brewday import calcs, kegging  # noqa: E402
 
 SEEDS = ROOT / "warehouse" / "seeds"
 
@@ -184,6 +184,8 @@ PACKAGED = 5.0     # gallons into the keg
 
 def main() -> None:
     SEEDS.mkdir(parents=True, exist_ok=True)
+    global COND
+    COND = kegging.load_style_conditioning()
     batches, ferms, hops, tastings, log = [], [], [], [], []
     tasting_id = 0
     for (bid, name, style, family, brew, keg, mash, t_eff, a_eff, yeast, fg_delta, cost,
@@ -197,7 +199,11 @@ def main() -> None:
         target_ibu = calcs.total_ibu(boil, BATCH_SIZE, target_og)
         batches.append({
             "batch_id": bid, "batch_name": name, "style": style, "style_family": family,
-            "brew_date": brew, "keg_date": keg, "batch_size_gal": BATCH_SIZE,
+            "brew_date": brew, "keg_date": keg,
+            # sample beers went on tap the day they were ready (style conditioning time)
+            "tapped_date": kegging.ready_date(date.fromisoformat(keg), COND[style].condition_days, "keg").isoformat()
+            if keg else "",
+            "batch_size_gal": BATCH_SIZE,
             "target_og": round(target_og, 3), "actual_og": actual_og,
             "target_fg": round(target_fg, 3), "actual_fg": actual_fg,
             "target_ibu": round(target_ibu), "mash_temp_f": mash,

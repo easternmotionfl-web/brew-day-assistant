@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import tomllib
+from datetime import date
 from pathlib import Path
 
 from brewday.cli import DEFAULT_SEEDS, default_history_dir
@@ -33,14 +34,34 @@ def recipe_dirs() -> list[Path]:
     return [ROOT / "recipes", private_recipe_dir()]
 
 STAGE_LABELS = {"fermenting": "Fermenting", "fg logged": "FG logged, confirm it",
-                "ready to keg": "Ready to keg", "packaged": "On tap"}
+                "ready to keg": "Ready to keg", "conditioning": "Conditioning",
+                "ready to tap": "Ready to tap", "on tap": "On tap"}
+PACKAGED_STAGES = ("conditioning", "ready to tap", "on tap")
+
+
+def carb_plan_for(b):
+    """The style's carbonation and serving plan for a packaged batch (brewday.kegging)."""
+    from brewday.kegging import carb_plan
+    return carb_plan(b.style, b.keg_date, b.package_type or "keg", b.fridge_temp_f,
+                     b.volume_packaged_gal or b.volume_into_fermenter_gal)
 
 
 def status_line(b) -> str:
-    """Where fermentation stands, from the log (same rules as `brewday log`)."""
+    """Where the batch stands: fermentation from the log, then conditioning and serving dates."""
     days = [d for d in b.timeline() if d.gravity is not None]
-    if b.stage == "packaged":
-        return f"Packaged at {b.actual_fg:.3f}." if b.actual_fg else "Packaged."
+    stage = b.stage
+    pkg = b.package_type or "keg"
+    if stage == "conditioning":
+        return (f"In the {pkg} since {b.keg_date:%m/%d}, conditioning. Ready about {b.ready_date:%a %m/%d}; "
+                f"best by {b.drink_by_date:%m/%d}.")
+    if stage == "ready to tap":
+        tail = f" since {b.ready_date:%m/%d}" if b.ready_date else ""
+        return f"Carbonated and ready to serve{tail}. Log On tap when it's out for sharing."
+    if stage == "on tap":
+        when = f"On tap since {b.tapped_date:%m/%d}"
+        if b.drink_by_date and b.drink_by_date < date.today():
+            return when + f"; past its best-by date ({b.drink_by_date:%m/%d}), drink up."
+        return when + (f"; best by {b.drink_by_date:%m/%d}." if b.drink_by_date else ".")
     if not days:
         return "No gravity readings yet."
     last = days[-1]

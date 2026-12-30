@@ -15,7 +15,7 @@ models:
         tests:
           - accepted_values:
               arguments:
-                values: [keg, bottle]
+                values: [keg, bottle, can]
       - name: style
         description: Style name; should match a row in seeds_reference/styles.csv.
         tests:
@@ -71,7 +71,7 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: [gravity, volume, temperature, dry_hop, addition, transfer, package, note]
+                values: [gravity, volume, temperature, dry_hop, addition, transfer, package, tapped, note]
       - name: item
         description: Hop name for dry_hop (should match seeds_reference/hop_varieties.csv), ingredient for addition, 'OG'/'FG'/'pre-boil' label for gravity.
         tests:

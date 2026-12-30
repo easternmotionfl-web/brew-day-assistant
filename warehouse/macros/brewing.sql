@@ -78,7 +78,7 @@
     {#- Mirrors history.LOG_TYPE_ORDER: the order same-day log entries are listed in. -#}
     case {{ entry_type }}
         when 'gravity' then 1 when 'volume' then 2 when 'temperature' then 3 when 'dry_hop' then 4
-        when 'addition' then 5 when 'transfer' then 6 when 'package' then 7 else 8 end
+        when 'addition' then 5 when 'transfer' then 6 when 'package' then 7 when 'tapped' then 8 else 9 end
 {%- endmacro %}
 
 {% macro log_entry_text(entry_type, item, amount, unit, gravity, temp_f, notes) -%}
@@ -96,7 +96,10 @@
                                              then concat(printf('%g', {{ amount }}), ' ', coalesce({{ unit }}, ''), ' ') end,
                                         {{ item }})
             when 'transfer' then concat('Transferred', case when {{ item }} is not null then concat(' to ', {{ item }}) end)
-            when 'package' then concat('Packaged', case when {{ item }} is not null then concat(' (', {{ item }}, ')') end)
+            when 'package' then concat('Packaged',
+                                       case when {{ amount }} is not null then concat(' ', printf('%g', {{ amount }}), ' ', coalesce({{ unit }}, 'gal')) end,
+                                       case when {{ item }} is not null then concat(' (', {{ item }}, ')') end)
+            when 'tapped' then concat('On tap', case when {{ item }} is not null then concat(' (', {{ item }}, ')') end)
             else concat(case when {{ temp_f }} is not null then concat(printf('%g', {{ temp_f }}), '°F - ') end,
                         coalesce({{ notes }}, {{ item }}))
         end,

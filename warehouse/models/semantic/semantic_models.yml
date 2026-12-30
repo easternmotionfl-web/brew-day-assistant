@@ -19,6 +19,10 @@ semantic_models:
         type: categorical
       - name: style_family
         type: categorical
+      - name: batch_stage
+        type: categorical
+      - name: package_type
+        type: categorical
       - name: yeast
         type: categorical
       - name: yeast_family

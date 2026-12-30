@@ -10,10 +10,12 @@ from pathlib import Path
 from statistics import mean
 
 from . import calcs
+from .kegging import (DEFAULT_CONDITION_DAYS, DEFAULT_DRINK_WITHIN_WEEKS, drink_by_date, load_style_conditioning,
+                      ready_date)
 from .reference import REFERENCE_DIR, YeastSpec, load_hop_varieties, load_yeasts
 
 
-LOG_TYPES = ("gravity", "volume", "temperature", "dry_hop", "addition", "transfer", "package", "note")
+LOG_TYPES = ("gravity", "volume", "temperature", "dry_hop", "addition", "transfer", "package", "tapped", "note")
 LOG_TYPE_ORDER = {t: i for i, t in enumerate(LOG_TYPES, 1)}   # mirrors the dbt macro log_type_order
 
 
@@ -58,7 +60,10 @@ class LogEntry:
         elif t == "transfer":
             head = "Transferred" + (f" to {self.item}" if self.item else "")
         elif t == "package":
-            head = "Packaged" + (f" ({self.item})" if self.item else "")
+            head = "Packaged" + (f" {_g(self.amount)} {self.unit or 'gal'}" if self.amount is not None else "") \
+                + (f" ({self.item})" if self.item else "")
+        elif t == "tapped":
+            head = "On tap" + (f" ({self.item})" if self.item else "")
         else:
             head = self.notes if self.notes is not None else (self.item or "")
             if self.temp_f is not None:
@@ -120,6 +125,11 @@ class Batch:
     fermentable_names: list[str] = field(default_factory=list)
     scores: list[dict] = field(default_factory=list)
     log: list[LogEntry] = field(default_factory=list)
+    keg_date: date | None = None        # packaged on (keg, bottle or can)
+    tapped_date: date | None = None     # put on tap / opened for sharing
+    package_type: str | None = None
+    condition_days: int = DEFAULT_CONDITION_DAYS
+    drink_within_weeks: int = DEFAULT_DRINK_WITHIN_WEEKS
 
     def timeline(self) -> list[LogDay]:
         """One row per logged day, numbered from brew day (day 0). Mirrors mart_batch_timeline.
@@ -149,9 +159,39 @@ class Batch:
 
     @property
     def stage(self) -> str:
-        """Where the batch is: fermenting, fg logged (confirm it), ready to keg, or packaged."""
-        if self.volume_packaged_gal is not None:
-            return "packaged"
+        return self.stage_on(date.today())
+
+    @property
+    def is_packaged(self) -> bool:
+        return self.keg_date is not None or self.volume_packaged_gal is not None
+
+    @property
+    def ready_date(self) -> date | None:
+        """When it's carbonated and conditioned enough to serve (fct_batches.ready_date)."""
+        return ready_date(self.keg_date, self.condition_days, self.package_type) if self.keg_date else None
+
+    @property
+    def drink_by_date(self) -> date | None:
+        """End of its best-flavor window (fct_batches.drink_by_date)."""
+        return drink_by_date(self.keg_date, self.drink_within_weeks) if self.keg_date else None
+
+    @property
+    def fridge_temp_f(self) -> float | None:
+        """Temperature logged on the latest package entry (the fridge or keezer it went into)."""
+        temps = [e.temp_f for e in self.log if e.entry_type == "package" and e.temp_f is not None]
+        return temps[-1] if temps else None
+
+    def stage_on(self, today: date) -> str:
+        """fermenting -> fg logged -> ready to keg -> conditioning -> ready to tap -> on tap.
+
+        Same rules as fct_batches.batch_stage (see brewday.kegging).
+        """
+        if self.tapped_date is not None:
+            return "on tap"
+        if self.is_packaged:
+            if self.ready_date is not None and today < self.ready_date:
+                return "conditioning"
+            return "ready to tap"
         if self.gravity_stable:
             return "ready to keg"
         if self.actual_fg is not None:
@@ -268,6 +308,11 @@ def _opt_float(value: str | None) -> float | None:
     value = (value or "").strip()
     return float(value) if value else None
 
+def _opt_date(value: str | None) -> date | None:
+    value = (value or "").strip()
+    return date.fromisoformat(value) if value else None
+
+
 def _read(path: Path) -> list[dict]:
     with open(path, newline="") as fh:
         return list(csv.DictReader(fh))
@@ -282,6 +327,7 @@ def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR
     seed_dir = Path(seed_dir)
     yeasts = load_yeasts(reference_dir)
     varieties = load_hop_varieties(reference_dir)
+    cond = load_style_conditioning(reference_dir)
 
     hops = defaultdict(list)
     additions = defaultdict(list)
@@ -359,5 +405,11 @@ def load_history(seed_dir: str | Path, reference_dir: str | Path = REFERENCE_DIR
             fermentable_names=ferm_names[bid],
             scores=scores[bid],
             log=logs[bid],
+            keg_date=_opt_date(row.get("keg_date")),
+            tapped_date=_opt_date(row.get("tapped_date")),
+            package_type=(row.get("package_type") or "").strip().lower() or None,
+            condition_days=cond[row["style"]].condition_days if row["style"] in cond else DEFAULT_CONDITION_DAYS,
+            drink_within_weeks=(cond[row["style"]].drink_within_weeks if row["style"] in cond
+                                else DEFAULT_DRINK_WITHIN_WEEKS),
         ))
     return sorted(batches, key=lambda b: b.brew_date)

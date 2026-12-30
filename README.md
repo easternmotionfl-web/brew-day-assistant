@@ -31,6 +31,8 @@ flowchart LR
 | `equipment/*.toml` | Reusable equipment profiles: volumes, losses, heat-up times, chiller type, pump, hop basket |
 | `src/brewday/reference.py` | Yeast and hop reference specs: attenuation and temperature ranges per strain, alpha range and flavor families per hop variety |
 | `src/brewday/logbook.py` | Saves log entries: validates them like the warehouse tests, appends to `batch_log.csv`, and (when you tick the box) updates the batch's OG/FG, keg date or hop schedule |
+| `src/brewday/kegging.py` | After fermentation: ready and best-by dates by style, the stage after packaging, and the carbonation plan (psi at your fridge temperature, burst schedule, priming sugar) |
+| `src/brewday/summary.py` | Home screen summary: your brewery's name (from `brewery.toml` next to your data, so it stays private) and the beers brewed / rated / average rating |
 | `src/brewday/ratings.py` | Brewer and guest ratings: saves a rating (scores 1-5, one per person per beer) and blends the brewer's and guests' averages into a beer's score with your guest weight (same rule as the warehouse) |
 | `src/brewday/builder.py` | Recipe builder: style targets and process values, ingredient recommendations ranked with your history, a first draft that hits the style on your measured efficiency, TOML writer |
 | `app/` | Phone-friendly Streamlit app: Home, Log entry, Brew day (timer over `plan.build_plan`), Recipes (builder), Rate (brewer and guest ratings, guest QR code), on top of `logbook`, `history`, `builder` and `ratings` |
@@ -43,7 +45,7 @@ flowchart LR
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev,warehouse,app]"
-make test             # 186 pytest tests
+make test             # 201 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data
@@ -149,9 +151,10 @@ $ brewday log "mosaic haze"
   Day 14  08/30  Gravity 1.013  [76% attenuated, down 4 pts]
   Day 16  09/01  Gravity 1.013 (FG)  [76% attenuated, stable]
   Day 17  09/02  Packaged (keg)
+On tap since 2025-09-07; best by 2025-10-14.
 ```
 
-With no argument it shows your latest batch; pass a batch id or part of its name. The same timeline is `mart_batch_timeline` in the warehouse, and `fct_batches` carries `latest_gravity` and `gravity_stable`.
+With no argument it shows your latest batch; pass a batch id or part of its name. A batch that's packaged but not on tap yet gets its carbonation plan instead: target volumes and regulator psi at the fridge temperature you logged, set-and-forget and burst dates, ready and best-by dates, and the style's tip. The same timeline is `mart_batch_timeline` in the warehouse, and `fct_batches` carries `latest_gravity` and `gravity_stable`.
 
 ### Log from your phone
 
@@ -161,7 +164,9 @@ make app DATA=private
 
 Streamlit prints a **Network URL**; open it on your phone (same Wi-Fi) and add it to your home screen. The screens:
 
-- **Home:** what's fermenting (day, OG, latest gravity, attenuation, ready-to-keg status), what's on tap, and what to brew next from `recommend`.
+- **Home:** your brewery's name and headline numbers (beers brewed, beers rated, average rating; same as `mart_brewery_summary`), then what's fermenting (day, OG, latest gravity, attenuation, ready-to-keg status); what's packaged and conditioning, with the style's CO₂ target, the regulator psi at your fridge temperature, ready and best-by dates, the style's tip and an **On tap today** button; what's on tap, with its best-by date (flagged once it's past); and what to brew next from `recommend`.
+- **Brewery name:** put it in `brewery.toml` next to your batch CSVs (`warehouse/seeds_private/`, git-ignored): `[brewery]` then `name = "Your Brewery"`. Without it the app says Brew Day.
+- **Stages:** fermenting → FG logged → ready to keg → **conditioning** (packaged, until the ready date: package date + the style's conditioning days, at least 14 for bottle conditioning) → **ready to tap** → **on tap** (you log an On tap entry, which sets the batch's tapped date). Best-by = package date + the style's freshness window (`seeds_reference/style_conditioning.csv`: e.g. Hazy IPA 5 days / 6 weeks, Imperial Stout 45 days / 2 years). `fct_batches.batch_stage`, `ready_date` and `drink_by_date` follow the same rules.
 - **Log entry** (below).
 - **Brew day:** pick a recipe from `recipes/` (or your own in `recipes_private/`, git-ignored), tap Start, and follow a running clock with the current step, a countdown to the next hop addition or alert, and the full checklist in real clock times. The start time is kept in the page URL and the session, so locking the phone, reloading or switching screens doesn't lose it; ±5 min nudges it if you started late. Under **Today's adjustments** you can change the whirlpool time and temperature for this brew day only; the plan and clock shift to match and the recipe file stays as it is.
 - **Start a batch** from Brew day or Recipes: pick the brew date and the app adds the batch with the recipe's grain bill, hop schedule and targets, then opens Log entry on it. On brew day, log **Volume** entries (water in, pre-boil, post-boil, into fermenter) alongside your gravity readings; "into fermenter" fills in the batch's volume, so efficiency calculates as soon as you have an OG, and the volumes build up the data for calibrating your equipment profile.
@@ -176,13 +181,14 @@ Streamlit prints a **Network URL**; open it on your phone (same Wi-Fi) and add i
   - Everything stays editable (grain and hop tables, yeast, mash, boil, whirlpool temp), and OG, FG, ABV, IBU and SRM update live against the style's ranges, along with the water you'll need.
   - **Save** writes the recipe to `recipes_private/` (it shows up in Brew day right away); **Download** gives you the `.toml`. On the sample data it's download-only.
 
-On **Log entry**, pick the batch, tap what happened (Gravity, Dry hop, Addition, Temp, Transfer, Package, Note), fill in a field or two and save. The form:
+On **Log entry**, pick the batch, tap what happened (Gravity, Volume, Dry hop, Addition, Temp, Transfer, Package, On tap, Note), fill in a field or two and save. The form:
 
 - checks the entry the same way the warehouse tests do (plausible gravity, nothing before brew day, an item for dry hops and additions);
 - stamps the time, so same-day entries stay in order;
 - logs a dry hop of several varieties in one go: pick each hop, give each its own ounces, and it saves one line per hop at the same time (nothing is saved if any hop is missing an amount or picked twice);
 - shows attenuation so far and whether the reading matches the last one (ready to keg);
-- can set the batch's measured OG/FG from a reading labeled OG or FG, set the keg date when you package, and add a dry hop to the hop schedule (each is a checkbox).
+- can set the batch's measured OG/FG from a reading labeled OG or FG, set the package date, type (keg, bottle or can) and gallons when you package, set the tapped date when it goes on tap, and add a dry hop to the hop schedule (each is a checkbox);
+- on **Package**, shows the style's carbonation and serving plan for the fridge temperature you enter: psi to set and forget (about a week) or burst for 24 hours, priming sugar for bottles, carbonating in the keg before canning, plus ready and best-by dates.
 
 Everything is written to your CSVs, so `brewday log` and the next `make build` see it. The app runs on your machine and your data stays there. Run without `DATA=private` and it's a read-only demo on the sample data.
 
@@ -285,11 +291,11 @@ efficiency = 0.68   # override after measuring a few batches
 
 | Seed | Grain | Key columns |
 |---|---|---|
-| `batches` | one row per batch | style, family, dates, target vs. actual OG/FG, mash temp, yeast, volumes, cost |
+| `batches` | one row per batch | style, family, brew / package (`keg_date`) / tapped dates, target vs. actual OG/FG, mash temp, yeast, volumes, package type (keg, bottle, can), cost |
 | `batch_fermentables` | one row per grain/sugar | lbs, ppg, °L, mashed? |
 | `batch_hops` | one row per addition | oz, alpha %, use (boil / whirlpool / dry_hop), minutes or day |
 | `tastings` | one row per taster per batch | rater_type (`brewer` or `guest`), aroma, flavor, mouthfeel, overall (1-5), brew again?, notes |
-| `batch_log` | one row per log entry, only on days something happened | date, time (optional, orders same-day entries), entry type (gravity / temperature / dry_hop / addition / transfer / package / note), item, amount + unit, gravity, temp °F, notes |
+| `batch_log` | one row per log entry, only on days something happened | date, time (optional, orders same-day entries), entry type (gravity / volume / temperature / dry_hop / addition / transfer / package / tapped / note), item, amount + unit, gravity, temp °F, notes |
 
 How to fill in `batch_log`:
 
@@ -301,7 +307,8 @@ How to fill in `batch_log`:
 | Added coffee, fruit, finings… | `addition` | what you added | `3.5`, `oz` | temp optional |
 | Changed temperature | `temperature` | | | temp_f |
 | Racked to secondary | `transfer` | `secondary` | | |
-| Kegged or bottled | `package` | `keg` / `bottle` | | |
+| Kegged, bottled or canned | `package` | `keg` / `bottle` / `can` | gallons packaged (optional), `gal` | fridge temp °F (sets the carbonation psi) |
+| Put on tap / out for sharing | `tapped` | | | |
 | Anything else | `note` | | | (text goes in `notes`) |
 
 Pre-boil readings show in the timeline but don't count as fermentation readings. A dry hop should also be in `batch_hops` (that's the schedule the hop marts use); a warning flags any that aren't. Several entries on one day are fine.
