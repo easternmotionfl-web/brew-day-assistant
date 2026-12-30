@@ -32,6 +32,7 @@ flowchart LR
 | `src/brewday/reference.py` | Yeast and hop reference specs: attenuation and temperature ranges per strain, alpha range and flavor families per hop variety |
 | `src/brewday/logbook.py` | Saves log entries: validates them like the warehouse tests, appends to `batch_log.csv`, and (when you tick the box) updates the batch's OG/FG, keg date or hop schedule |
 | `src/brewday/kegging.py` | After fermentation: ready and best-by dates by style, the stage after packaging, and the carbonation plan (psi at your fridge temperature, burst schedule, priming sugar) |
+| `src/brewday/rebuild.py` | The app's Rebuild warehouse button: runs `dbt build` with the seed folder passed relative to `warehouse/` (an absolute path makes dbt write its SQL over your CSVs), and snapshots the CSVs and puts them back if anything changed them |
 | `src/brewday/summary.py` | Home screen summary: your brewery's name (from `brewery.toml` next to your data, so it stays private) and the beers brewed / rated / average rating |
 | `src/brewday/ratings.py` | Brewer and guest ratings: saves a rating (scores 1-5, one per person per beer) and blends the brewer's and guests' averages into a beer's score with your guest weight (same rule as the warehouse) |
 | `src/brewday/builder.py` | Recipe builder: style targets and process values, ingredient recommendations ranked with your history, a first draft that hits the style on your measured efficiency, TOML writer |
@@ -45,7 +46,7 @@ flowchart LR
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev,warehouse,app]"
-make test             # 201 pytest tests
+make test             # 205 pytest tests
 make build            # dbt build: seeds, models, data tests
 make validate         # MetricFlow semantic-layer validation
 make demo             # plan + keg + recommend on the sample data

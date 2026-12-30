@@ -10,6 +10,8 @@ model-paths: ["models"]
 # seeds_reference = public yeast and hop specs (always loaded)
 # seeds = public sample batches; seeds_private = your real batches (git-ignored)
 # seeds_bjcp = BJCP style data kept on your machine (git-ignored); seeds_bjcp_empty = header-only stand-in
+# Keep these relative to warehouse/: with an absolute BREWDAY_SEEDS, dbt writes each seed's SQL to
+# target/run/<that path>, which is the CSV itself, and overwrites your data.
 seed-paths: ["seeds_reference", "{{ env_var('BREWDAY_SEEDS', 'seeds') }}", "{{ env_var('BREWDAY_BJCP_SEEDS', 'seeds_bjcp_empty') }}"]
 macro-paths: ["macros"]
 test-paths: ["tests"]
