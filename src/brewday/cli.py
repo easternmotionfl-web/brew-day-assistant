@@ -197,7 +197,19 @@ def cmd_log(args: argparse.Namespace) -> None:
             extra.append("stable" if d.is_stable else f"down {d.points_dropped:.0f} pts")
         tail = f"  [{', '.join(extra)}]" if extra else ""
         print(f"  Day {d.day_number:>2}  {d.log_date:%m/%d}  {d.entries}{tail}")
-    if batch.actual_fg is None:
+    if batch.stage == "on tap":
+        print(f"On tap since {batch.tapped_date:%Y-%m-%d}"
+              + (f"; best by {batch.drink_by_date:%Y-%m-%d}." if batch.drink_by_date else "."))
+    elif batch.is_packaged and batch.keg_date:
+        from .kegging import carb_plan
+        print(f"Stage: {batch.stage}.")
+        plan = carb_plan(batch.style, batch.keg_date, batch.package_type or "keg", batch.fridge_temp_f,
+                         batch.volume_packaged_gal or batch.volume_into_fermenter_gal)
+        for line in plan.lines():
+            print(f"  {line}")
+        if plan.tip:
+            print(f"  Tip: {plan.tip}")
+    elif batch.actual_fg is None:
         if batch.gravity_stable:
             print(f"Gravity is stable at {batch.latest_gravity:.3f}: ready to package.")
         elif batch.latest_gravity is not None:

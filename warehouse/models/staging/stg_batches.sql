@@ -5,6 +5,7 @@ select
     style_family,
     brew_date,
     keg_date,
+    tapped_date,
     cast(batch_size_gal as double)            as batch_size_gal,
     cast(target_og as double)                 as target_og,
     cast(actual_og as double)                 as actual_og,
@@ -16,6 +17,6 @@ select
     yeast,
     cast(volume_into_fermenter_gal as double) as volume_into_fermenter_gal,
     cast(volume_packaged_gal as double)       as volume_packaged_gal,
-    package_type,
+    lower(nullif(trim(package_type), ''))    as package_type,
     cast(ingredient_cost_usd as double)       as ingredient_cost_usd
 from {{ ref('batches') }}

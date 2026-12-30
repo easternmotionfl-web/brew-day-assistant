@@ -9,13 +9,15 @@ from datetime import date, datetime
 import streamlit as st
 from common import data_dir, status_line
 
+from brewday.kegging import PACKAGE_TYPES, carb_plan
+
 from brewday import calcs, logbook
 from brewday.cli import WAREHOUSE
 from brewday.history import LogEntry, load_history
 from brewday.reference import load_hop_varieties
 
 TYPES = {"Gravity": "gravity", "Volume": "volume", "Dry hop": "dry_hop", "Addition": "addition", "Temp": "temperature",
-         "Transfer": "transfer", "Package": "package", "Note": "note"}
+         "Transfer": "transfer", "Package": "package", "On tap": "tapped", "Note": "note"}
 
 SEEDS, WRITABLE = data_dir()
 batches = load_history(SEEDS)
@@ -25,7 +27,7 @@ if not batches:
 hop_varieties = load_hop_varieties()
 hop_names = set(hop_varieties)
 
-in_progress = [b for b in batches if b.volume_packaged_gal is None]
+in_progress = [b for b in batches if b.tapped_date is None]
 default_batch = (in_progress or batches)[-1]
 preselect = st.session_state.pop("preselect_batch", None)
 default_batch = next((b for b in batches if b.batch_id == preselect), default_batch)
@@ -129,8 +131,24 @@ elif entry_type == "transfer":
     item = st.text_input("Transferred to", value="secondary", key="transfer_to")
 
 elif entry_type == "package":
-    item = st.pills("Packaged into", ["keg", "bottle"], default="keg", key="package_into")
-    options["set_keg_date"] = st.checkbox("Set this as the batch's keg date", value=True)
+    item = st.pills("Packaged into", list(PACKAGE_TYPES), default="keg", key="package_into") or "keg"
+    c1, c2 = st.columns(2)
+    temp_f = c1.number_input("Fridge / keezer °F", value=float(batch.fridge_temp_f or 38), step=1.0, format="%g",
+                             key="package_temp", help="Where it's carbonating; sets the regulator pressure.")
+    amount = c2.number_input("Gallons packaged (optional)", value=None, min_value=0.0, max_value=20.0, step=0.25,
+                             format="%g", key="package_gal")
+    options["set_keg_date"] = st.checkbox("Set the batch's package date, type and gallons", value=True)
+    plan = carb_plan(batch.style, log_date, item, temp_f, amount or batch.volume_into_fermenter_gal)
+    with st.container(border=True):
+        st.markdown(f"**{batch.style}: carbonation and serving**")
+        st.markdown("\n".join(f"- {line}" for line in plan.lines()))
+        if plan.tip:
+            st.caption(f"Tip: {plan.tip}")
+
+elif entry_type == "tapped":
+    st.caption("Out for sharing: on tap, or opened for friends and family. Home lists it under On tap and "
+               "guests can rate it from the QR code.")
+    options["set_tapped_date"] = st.checkbox("Set this as the batch's tapped date", value=True)
 
 notes = st.text_area("Note" if entry_type == "note" else "Notes (optional)",
                      placeholder="Krausen falling, smells like mango…", key="notes", height=90)

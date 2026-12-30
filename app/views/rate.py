@@ -38,10 +38,12 @@ def guest_url() -> str:
     return f"http://{ip}:{st.get_option('server.port') or 8501}/rate?guest=1"
 
 
-on_tap = [b for b in reversed(batches) if b.stage == "packaged"]
+on_tap = [b for b in reversed(batches) if b.stage == "on tap"]
+ready = [b for b in reversed(batches) if b.stage in ("ready to tap", "conditioning")]
 brewer_names = [s.get("taster") for b in batches for s in b.scores if s.get("rater_type") == "brewer"]
 brewer_name = max(set(brewer_names), key=brewer_names.count) if brewer_names else ""
-choices = on_tap if guest else on_tap + [b for b in reversed(batches) if b.stage != "packaged"]
+choices = (on_tap or ready) if guest else on_tap + ready + [b for b in reversed(batches)
+                                                          if b not in on_tap and b not in ready]
 
 st.title("Rate a beer" if guest else "Rate")
 if msg := ss.pop("rate_flash", None):

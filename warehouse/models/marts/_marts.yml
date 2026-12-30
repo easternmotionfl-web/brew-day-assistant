@@ -14,6 +14,20 @@ models:
           - not_null:
               config:
                 where: "actual_fg is not null and actual_og is not null"
+      - name: batch_stage
+        description: >
+          fermenting, fg logged, ready to keg, conditioning (packaged, before ready_date), ready to tap, or
+          on tap (tapped_date set). As of the build date; same rules as brewday.history.Batch.stage_on.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [fermenting, fg logged, ready to keg, conditioning, ready to tap, on tap]
+      - name: ready_date
+        description: Package date + the style's condition_days (bottles at least 14). When it's ready to serve.
+      - name: drink_by_date
+        description: Package date + the style's drink_within_weeks, the end of its best-flavor window.
+      - name: tapped_date
+        description: When it went on tap or out for sharing (an On tap log entry).
       - name: latest_gravity
         description: Most recent fermentation gravity reading in batch_log (pre-boil excluded).
       - name: gravity_stable
@@ -45,6 +59,13 @@ models:
       - name: style_guide_notes
         description: Stats that landed outside the style guide's range, e.g. "IBU above 35-60". Null when everything is in range.
 
+  - name: mart_brewery_summary
+    description: >
+      One row of headline numbers for the Home screen: beers brewed, beers rated (anyone rated them) and
+      the average rating across rated beers (mean of fct_batches.avg_overall).
+    columns:
+      - name: beers_brewed
+        tests: [not_null]
   - name: fct_tastings
     description: One row per tasting with batch context.
     columns:

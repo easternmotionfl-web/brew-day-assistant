@@ -21,6 +21,9 @@ vars:
   keg_loss_gal: 0.25   # dip tube + first foamy pours
   proven_min_score: 4.0   # a pairing you've brewed in a style counts as proven at this avg score
   skip_below_score: 3.5
+  default_condition_days: 14        # brewday.kegging defaults for styles not in style_conditioning.csv
+  default_drink_within_weeks: 16
+  bottle_min_condition_days: 14
   ba_guide_year: 2026      # Brewers Association Beer Style Guidelines edition in seeds_reference/style_guide_ba.csv
   bjcp_guide_year: 2021    # BJCP Beer Style Guidelines edition (local only)   # off-list pairings that scored below this drop out of suggestions
 

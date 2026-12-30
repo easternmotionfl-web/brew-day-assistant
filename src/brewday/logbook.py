@@ -6,7 +6,8 @@ same checks as the warehouse's `assert_batch_log_valid` test. Side effects are o
 - a gravity reading labeled OG or FG can update the batch's measured OG / FG in batches.csv;
 - a dry hop can be added to the hop schedule (batch_hops.csv), which IBUs and hop stats use;
   `save_dry_hops` logs several hops added together (one row per hop, same date and time) in one go;
-- a package entry can set the batch's keg date;
+- a package entry (keg, bottle or can) can set the batch's package date and type;
+- an "on tap" entry (tapped) can set the batch's tapped date, when it's out for sharing;
 - a volume labeled "into fermenter" can set the batch's volume into the fermenter (so efficiency calculates).
 
 `start_batch` turns a recipe into a new batch (batches, grain bill and hop schedule) on brew day, and
@@ -22,6 +23,7 @@ from datetime import date
 from pathlib import Path
 
 from .history import LOG_TYPES
+from .kegging import PACKAGE_TYPES
 
 LOG_COLUMNS = ["batch_id", "log_date", "log_time", "entry_type", "item", "amount", "unit",
                "gravity", "temp_f", "notes"]
@@ -130,6 +132,11 @@ def validate(entry: NewEntry, seed_dir: str | Path, hop_names: set[str] | None =
             errors.append("Enter the volume (gal).")
         elif entry.amount > 20:
             warnings.append("That's a lot of gallons for a homebrew batch; double-check the number.")
+    if t == "package" and entry.item and entry.item not in PACKAGE_TYPES:
+        errors.append(f"Packaged into must be one of {', '.join(PACKAGE_TYPES)}.")
+    if t == "tapped" and not any(b["batch_id"] == str(entry.batch_id) and (b.get("keg_date") or "").strip()
+                                 for b in batches):
+        warnings.append("This batch has no package date yet; log the Package entry too.")
     if t == "temperature" and entry.temp_f is None:
         errors.append("Enter the temperature.")
     if t == "note" and not _clean(entry.notes):
@@ -139,7 +146,8 @@ def validate(entry: NewEntry, seed_dir: str | Path, hop_names: set[str] | None =
 
 def entry_row(entry: NewEntry) -> dict:
     """The CSV row for an entry, formatted like hand-written rows (3-decimal gravity, no trailing zeros)."""
-    unit = _clean(entry.unit) or {"dry_hop": "oz", "volume": "gal"}.get(entry.entry_type)
+    unit = _clean(entry.unit) or {"dry_hop": "oz", "volume": "gal"}.get(entry.entry_type) or \
+        ("gal" if entry.entry_type == "package" and entry.amount is not None else None)
     return {
         "batch_id": entry.batch_id,
         "log_date": entry.log_date.isoformat(),
@@ -155,7 +163,7 @@ def entry_row(entry: NewEntry) -> dict:
 
 
 def save_entry(entry: NewEntry, seed_dir: str | Path, *, sync_gravity: bool = True,
-               schedule_days: float | None = None, set_keg_date: bool = True,
+               schedule_days: float | None = None, set_keg_date: bool = True, set_tapped_date: bool = True,
                sync_volume: bool = True, hop_names: set[str] | None = None) -> SaveResult:
     """Validate and append the entry; apply the opted-in side effects. Raises ValueError on errors."""
     seed_dir = Path(seed_dir)
@@ -175,8 +183,12 @@ def save_entry(entry: NewEntry, seed_dir: str | Path, *, sync_gravity: bool = Tr
         updates["volume_into_fermenter_gal"] = row["amount"]
     if entry.entry_type == "package" and set_keg_date:
         updates["keg_date"] = row["log_date"]
-        if entry.item in ("keg", "bottle"):
+        if row["amount"]:
+            updates["volume_packaged_gal"] = row["amount"]
+        if entry.item in PACKAGE_TYPES:
             updates["package_type"] = entry.item
+    if entry.entry_type == "tapped" and set_tapped_date:
+        updates["tapped_date"] = row["log_date"]
     if updates:
         result.changes += _update_batch(seed_dir, entry.batch_id, updates)
 
@@ -242,6 +254,7 @@ def _update_batch(seed_dir: Path, batch_id: int, updates: dict) -> list[str]:
                     changes.append(f"Batch #{batch_id}: {col} {r.get(col) or '(blank)'} -> {value}")
                     r[col] = value
     if changes:
+        columns += [c for c in updates if c not in columns]     # e.g. tapped_date on an older file
         _write(path, columns, rows)
     return changes
 
