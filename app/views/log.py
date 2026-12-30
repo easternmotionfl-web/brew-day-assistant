@@ -1,19 +1,16 @@
 """Log entry: gravity readings, brew-day volumes, dry hops, additions, temps, transfers, packaging, notes."""
 
 import csv
-import os
-import subprocess
 from collections import defaultdict
 from datetime import date, datetime
 
 import streamlit as st
 from common import data_dir, status_line
 
-from brewday.kegging import PACKAGE_TYPES, carb_plan
-
 from brewday import calcs, logbook
-from brewday.cli import WAREHOUSE
 from brewday.history import LogEntry, load_history
+from brewday.kegging import PACKAGE_TYPES, carb_plan
+from brewday.rebuild import rebuild
 from brewday.reference import load_hop_varieties
 
 TYPES = {"Gravity": "gravity", "Volume": "volume", "Dry hop": "dry_hop", "Addition": "addition", "Temp": "temperature",
@@ -230,11 +227,6 @@ if WRITABLE:
     with st.expander("Warehouse"):
         st.caption("The app reads the CSVs directly. Rebuild to update the DuckDB marts and dashboards.")
         if st.button("Rebuild warehouse", key="rebuild"):
-            env = dict(os.environ, BREWDAY_SEEDS=str(SEEDS))
-            env.setdefault("BREWDAY_DB", "brewday_private.duckdb" if SEEDS.name == "seeds_private"
-                           else "brewday.duckdb")
             with st.spinner("Running dbt build…"):
-                run = subprocess.run(["dbt", "build", "--profiles-dir", ".", "--full-refresh"],
-                                     cwd=WAREHOUSE, env=env, capture_output=True, text=True)
-            done = [ln for ln in run.stdout.splitlines() if "Done." in ln]
-            (st.success if run.returncode == 0 else st.error)(done[-1] if done else run.stdout[-2000:])
+                result = rebuild(SEEDS)
+            (st.success if result.ok else st.error)(result.message)
